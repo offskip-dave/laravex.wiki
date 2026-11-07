@@ -1,1 +1,130 @@
-Welcome to the laravex wiki!
+# Laravex
+
+**Laravex** is an Elixir port of the [Laravel 13](https://laravel.com) application skeleton and a thin Illuminate-shaped runtime called the **Laravex framework**. It lets you build web applications with the developer experience and directory conventions of Laravel — service providers, Eloquex models, Blade-inspired views, Artisan commands, middleware groups, queues, events, and more — while running on the Erlang VM (BEAM).
+
+> **Elixir, not PHP. Laravel conventions, not Phoenix conventions.**
+> Laravex deliberately avoids the Phoenix directory layout (`lib/my_app_web`, contexts as the primary UX, `router.ex` as the public app shape). If you know Laravel, Laravex feels familiar from day one.
+
+---
+
+## Why Laravex?
+
+| Concern | Laravex answer |
+|---|---|
+| Familiar structure | `app/`, `bootstrap/`, `config/`, `routes/`, `tests/` — the Laravel 13 layout |
+| OTP resilience | Supervisors, GenServers, and the BEAM for free-fault tolerance |
+| Eloquex ORM | ActiveRecord-style models with relations, scopes, pagination, factories |
+| Artisan CLI | `./artisan` wraps `mix` tasks; `migrate`, `make:model`, `tinker`, and more |
+| Zero Phoenix deps | No LiveView, no contexts-as-UX, no `lib/my_app_web` |
+
+---
+
+## Quick Start
+
+```bash
+git clone https://github.com/offskip-dave/laravex.git my-app
+cd my-app
+cp .env.example .env
+mix deps.get
+mix compile
+./artisan key:generate
+./artisan migrate
+./artisan db:seed
+./artisan serve
+```
+
+Your application will be available at `http://localhost:8000`.
+
+> **Note:** Laravex requires **Elixir ~> 1.17** and a compatible Erlang/OTP release. See [[Installation]] for full prerequisites. The framework is SQLite-first today — see [[Limitations]] for the driver matrix.
+
+---
+
+## Documentation
+
+### Getting Started
+- [[Installation]]
+- [[Configuration]]
+- [[Directory-Structure]]
+- [[Deployment]]
+
+### The Basics
+- [[Request-Lifecycle]]
+- [[Routing]]
+- [[Middleware]]
+- [[CSRF-Protection]]
+- [[Controllers]]
+- [[Requests]]
+- [[Responses]]
+- [[Views]]
+- [[Blade-Templates]]
+- [[Asset-Bundling]]
+- [[Session]]
+- [[Validation]]
+- [[Error-Handling]]
+- [[Logging]]
+
+### Digging Deeper
+- [[Artisan-Console]]
+- [[Broadcasting]]
+- [[Cache]]
+- [[Collections]]
+- [[Events]]
+- [[File-Storage]]
+- [[Helpers]]
+- [[HTTP-Client]]
+- [[Localization]]
+- [[Mail]]
+- [[Notifications]]
+- [[Queues]]
+- [[Rate-Limiting]]
+- [[Strings]]
+- [[Task-Scheduling]]
+
+### Architecture
+- [[Service-Container]]
+- [[Service-Providers]]
+
+### Security
+- [[Authentication]]
+- [[Authorization]]
+- [[Encryption]]
+- [[Hashing]]
+- [[Passwords]]
+- [[API-Tokens]]
+
+### Database
+- [[Database]]
+- [[Query-Builder]]
+- [[Pagination]]
+- [[Migrations]]
+- [[Seeding]]
+
+### Eloquex ORM
+- [[Eloquex]]
+- [[Eloquex-Relationships]]
+- [[Eloquex-Mutators]]
+- [[Eloquex-Resources]]
+- [[Eloquex-Factories]]
+
+### Testing
+- [[Testing]]
+
+### Packages & Installables
+- [[Starter-Kits]]
+- [[Limitations]]
+
+---
+
+## Mirrors Laravel 13 Layout
+
+Laravex tracks the **Laravel 13** application skeleton. The `lib/laravex/` tree is the framework runtime (the Illuminate analogue), while `app/`, `bootstrap/`, `config/`, `routes/`, and `tests/` are your application code — identical in spirit to a fresh `laravel new` project.
+
+Optional installables add extra routes, config files, and auth scaffolding on demand:
+
+```bash
+./artisan install:api           # adds routes/api.ex + config/sanctum.exs
+./artisan install:broadcasting  # adds routes/channels.ex + config/broadcasting.exs
+./artisan install:starter-kit   # full auth scaffolding (register/login/reset)
+```
+
+These are **not** committed to the default tree unless explicitly installed.
