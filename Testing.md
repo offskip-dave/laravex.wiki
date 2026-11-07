@@ -60,11 +60,58 @@ end
 ```elixir
 # GET request — returns a %Laravex.Http.Response{}
 response = get("/posts/1")
-response = get("/api/user", %{"Authorization" => "Bearer token"})
+response = get("/posts", %{}, %{"Authorization" => "Bearer token"})
+
+# POST / JSON requests
+response = post("/posts", %{"title" => "Hello"})
+response = json(:post, "/api/posts", %{"title" => "Hello"})
+response = json(:get, "/api/user")
 
 # Assertions
 assert_status(response, 200)
-assert_see(response, "expected text")  # checks response.body
+assert_see(response, "expected text")    # substring check on response.body
+assert_json(response, %{"id" => 1})     # checks parsed JSON body subset
+assert_database_has("posts", %{"title" => "Hello"})  # row exists in DB
+assert_database_missing("posts", %{"id" => 999})     # row absent from DB
+```
+
+### Acting As a User
+
+```elixir
+user = Database.Factories.UserFactory.create()
+
+response = acting_as(user, fn ->
+  get("/dashboard")
+end)
+```
+
+`acting_as/2` stores the user in the process dictionary so `Guard.user/1` resolves it without touching the session.
+
+### Disabling Middleware
+
+```elixir
+response = without_middleware(fn ->
+  post("/admin/secret", %{"key" => "value"})
+end)
+```
+
+### Faking Events, Mail, and Notifications
+
+```elixir
+# Fake the event dispatcher (listeners still run unless run_listeners: false)
+Laravex.Events.Dispatcher.fake()
+
+post("/posts", %{"title" => "Hello"})
+
+Laravex.Events.Dispatcher.assert_dispatched(fn {event, _payload} ->
+  event == :post_created
+end)
+
+# Fake notifications (suppress actual delivery)
+Laravex.Notifications.Channel.fake()
+Laravex.Notifications.Channel.assert_sent(fn {_notifiable, mod, _payload} ->
+  mod == App.Notifications.WelcomeEmail
+end)
 ```
 
 ## Unit Tests

@@ -57,9 +57,11 @@ to_route("posts.index")                        # redirect by route name
 to_route("posts.show", %{"id" => post.id})
 back()                          # redirect to Referer / previous URL
 back("/fallback")
+refresh()                       # redirect to the current URL (page reload)
 redirect_intended("/dashboard") # redirect to stored intended URL
 redirect_with("/", %{status: "Profile updated"})  # with flash data
 redirect_with_input("/form")    # redirect back with old input
+redirect_with_errors("/form", errors)  # redirect back with validation errors
 ```
 
 ## Status Codes
@@ -133,6 +135,21 @@ Response.new(200, body, [
   {"content-type", "application/xml"},
   {"x-request-id", request_id}
 ])
+```
+
+Fluently add headers to any existing response (Laravel `withHeaders`):
+
+```elixir
+response
+|> Response.with_header("x-custom", "value")
+|> Response.with_headers(%{"x-foo" => "bar", "x-baz" => "qux"})
+|> Response.with_headers([{"x-list", "a"}, {"x-list", "b"}])
+```
+
+Fluently change the status code:
+
+```elixir
+response = Response.with_status(response, 201)
 ```
 
 Or set cache headers with the `cache.headers` [[Middleware]] alias:

@@ -42,6 +42,7 @@
 - [[Localization]]
 - [[Mail]]
 - [[Notifications]]
+- [[Pipeline]]
 - [[Queues]]
 - [[Rate-Limiting]]
 - [[Strings]]

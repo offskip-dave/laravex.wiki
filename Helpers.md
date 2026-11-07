@@ -184,6 +184,47 @@ See [[Strings]] for the full `Laravex.Support.Str` API.
 
 ---
 
+## Blank / Filled Checks
+
+```elixir
+# Returns true for nil, false, "", [], %{}, or whitespace-only strings
+blank?(nil)         # => true
+blank?("")          # => true
+blank?([])          # => true
+blank?(%{})         # => true
+blank?("  ")        # => true
+blank?("hello")     # => false
+
+filled?(value)      # => inverse of blank?
+```
+
+---
+
+## Throw Helpers
+
+```elixir
+# Raise when condition is truthy (Laravel `throw_if`)
+throw_if(invalid?, "Validation failed")           # raises RuntimeError
+throw_if(invalid?, MyError)                       # raises MyError
+throw_if(invalid?, MyError, "Custom message")
+
+# Raise when condition is falsy (Laravel `throw_unless`)
+throw_unless(authorized?, "Forbidden")
+throw_unless(authorized?, Laravex.Http.HttpException, "Forbidden")
+```
+
+---
+
+## Previous URL
+
+```elixir
+# Returns the URL the user came from (session-stored previous_url)
+previous_url()
+previous_url("/fallback")  # optional fallback when no previous URL is stored
+```
+
+---
+
 ## Debug
 
 ```elixir

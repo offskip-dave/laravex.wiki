@@ -177,6 +177,22 @@ Laravex.Notifications.Notifier.sent()
 
 ---
 
+## Deferred Notifications
+
+Send a notification after a delay (queued via the job queue):
+
+```elixir
+# Notify after 15 minutes (delay in seconds)
+Laravex.Notifications.Channel.later(user, App.Notifications.WelcomeEmail, %{}, delay: 900)
+
+# notify_later/4 alias — same behaviour
+Laravex.Notifications.Channel.notify_later(user, App.Notifications.OrderShipped, %{order: order}, delay: 60)
+```
+
+The underlying job is enqueued via the queue worker and processed asynchronously.
+
+---
+
 ## See Also
 
 - [[Mail]] — `:mail` channel delivery

@@ -10,7 +10,7 @@ Session configuration lives in `config/session.exs` (or via environment variable
 
 | Config key | Env var | Default | Description |
 |------------|---------|---------|-------------|
-| `session.driver` | `SESSION_DRIVER` | `"file"` | Storage backend: `"file"` or `"database"` |
+| `session.driver` | `SESSION_DRIVER` | `"file"` | Storage backend: `"file"`, `"database"`, or `"redis"` |
 | `session.lifetime` | `SESSION_LIFETIME` | `120` | Session TTL in **minutes** |
 | `session.cookie` | `SESSION_COOKIE` | `"laravex-session"` | Cookie name |
 | `session.path` | — | `"/"` | Cookie path |
@@ -45,6 +45,20 @@ CREATE TABLE sessions (
 
 Expired rows are removed by a lottery-triggered `DELETE WHERE last_activity < ?`.
 
+### Redis driver
+
+Sessions are stored as Base64-encoded Erlang terms in Redis with an `EX` TTL derived from `session.lifetime`. The session key format is `laravex:session:{session_id}`.
+
+```
+SESSION_DRIVER=redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+Garbage collection is handled natively by Redis TTL — `gc_expired/1` is a no-op for the Redis driver.
+
+> **Limitations:** no TLS, no Cluster, no password auth over the wire in the current transport layer.
+
 ---
 
 ## Middleware
@@ -71,8 +85,22 @@ alias Laravex.Session.Store
 value = Store.get(request, "key")
 value = Store.get(request, "key", "default")
 
+# Read all session data
+all = Store.all(request)
+# => %{"key" => value, …}
+
+# Read a subset of keys
+subset = Store.only(request, ["user_id", "locale"])
+
 # Write a value (returns an updated request)
 request = Store.put(request, "key", value)
+
+# Remove a key
+request = Store.forget(request, "key")
+
+# Get a value and remove it atomically
+{value, request} = Store.pull(request, "key")
+{value, request} = Store.pull(request, "key", "default_if_missing")
 ```
 
 > Keys are always stringified — atom and string keys are equivalent.
@@ -105,6 +133,16 @@ request = Store.flash_now(request, "status", "Saved!")
 
 `flash_now` writes the value to `request.flash` (available in the current view) without persisting it to the session for the next request.
 
+### Keep and Reflash
+
+```elixir
+# Keep specific flash keys alive for one more request
+request = Store.keep(request, ["status", "errors"])
+
+# Keep ALL current flash data for one more request
+request = Store.reflash(request)
+```
+
 ### Flash aging
 
 The kernel calls `Laravex.Session.Store.age_flash/1` internally. Flash data written with `Store.flash/3` becomes available as `old` in the next request and is discarded on the request after that.
@@ -134,6 +172,30 @@ request = Store.regenerate(request)
 ```
 
 `regenerate/1` saves the current session under a new ID, deletes the old ID from the backend, and returns an updated request with `session_id` set to the new value.
+
+---
+
+## Clearing Session Data
+
+```elixir
+# Clear all session data but keep the session ID
+request = Store.flush(request)
+
+# Clear all session data AND regenerate the session ID (Laravel `invalidate`)
+request = Store.invalidate(request)
+```
+
+---
+
+## Previous URL
+
+The HTTP kernel stores the previous request URL in the session automatically:
+
+```elixir
+# Retrieve the previous URL (e.g. for a "back" link)
+Store.previous_url(request)
+Store.previous_url(request, "/fallback")
+```
 
 ---
 
@@ -174,3 +236,4 @@ The paths `"/"` and `"/up"` are always exempt.
 - [[CSRF-Protection]] — full CSRF reference
 - [[Requests]] — session data on the request struct (`request.session`, `request.flash`)
 - [[Responses]] — session cookie written to the response
+- [[Limitations]] — Redis transport constraints

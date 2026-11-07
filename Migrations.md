@@ -80,6 +80,84 @@ t = Laravex.Database.Blueprint.index(t, ["user_id", "published"])
 
 Custom index names can be provided as a third argument.
 
+### Soft-Delete Column
+
+```elixir
+t = Laravex.Database.Blueprint.soft_deletes(t)
+# Adds: deleted_at TEXT (nullable)
+
+t = Laravex.Database.Blueprint.soft_deletes(t, "archived_at")
+# Custom column name
+```
+
+### Morph Columns {#morph-columns}
+
+Morph column pairs store the type string and the owner ID required by [[Eloquex-Relationships#Polymorphic Relationships|polymorphic relations]]:
+
+```elixir
+# NOT NULL type + INTEGER id + composite index
+t = Laravex.Database.Blueprint.morphs(t, "commentable")
+# → commentable_type TEXT NOT NULL
+# → commentable_id INTEGER NOT NULL
+# → CREATE INDEX … ON table (commentable_type, commentable_id)
+
+# Nullable variant
+t = Laravex.Database.Blueprint.nullable_morphs(t, "imageable")
+
+# UUID variant (both columns are TEXT)
+t = Laravex.Database.Blueprint.uuid_morphs(t, "taggable")
+```
+
+Pass `index: false` to suppress the auto-generated composite index.
+
+### Foreign Keys with `constrained`
+
+Chain `constrained/2` on a `foreign_id/3` column to add an inline `REFERENCES` clause:
+
+```elixir
+t = Laravex.Database.Blueprint.foreign_id(t, "user_id") |> Laravex.Database.Blueprint.constrained("users")
+# → user_id INTEGER NOT NULL REFERENCES users(id)
+
+# Infer the table name from the column (strips trailing _id and pluralises)
+t = Laravex.Database.Blueprint.foreign_id(t, "user_id") |> Laravex.Database.Blueprint.constrained()
+
+# Custom referenced column and cascade
+t =
+  Laravex.Database.Blueprint.foreign_id(t, "author_id")
+  |> Laravex.Database.Blueprint.constrained("users", column: "id", on_delete: :cascade)
+```
+
+### Dropping Columns
+
+```elixir
+t = Laravex.Database.Blueprint.drop_column(t, "old_field")
+t = Laravex.Database.Blueprint.drop_column(t, ["field_a", "field_b"])
+```
+
+### Altering Tables
+
+Modify an existing table with `Schema.alter/2` (aliased as `Schema.table/2`):
+
+```elixir
+Laravex.Database.Schema.alter("posts", fn t ->
+  t = Laravex.Database.Blueprint.string(t, "slug", nullable: true)
+  t = Laravex.Database.Blueprint.boolean(t, "featured")
+  t = Laravex.Database.Blueprint.drop_column(t, "legacy_flag")
+  t
+end)
+
+# `table/2` is an alias for `alter/2`
+Laravex.Database.Schema.table("posts", fn t -> ... end)
+```
+
+Internally, `alter` emits `ALTER TABLE … ADD COLUMN` for each new column and `ALTER TABLE … DROP COLUMN` for each `drop_column` call.
+
+### Renaming Tables
+
+```elixir
+Laravex.Database.Schema.rename("posts", "articles")
+```
+
 ### Dropping Tables
 
 ```elixir

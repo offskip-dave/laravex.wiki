@@ -92,6 +92,7 @@ See [[Queues]] for details.
 | `route:cache` | Compile and cache the route collection |
 | `route:clear` | Remove the route cache |
 | `route:list` | Print all registered routes (method, URI, name) |
+| `route:match {method} {uri}` | Show which route matches the given method and URI |
 | `view:cache` | Pre-compile Blade templates |
 | `view:clear` | Remove compiled view files |
 
@@ -141,6 +142,8 @@ Artisan includes a generator for every common scaffold. Each command creates a f
 | `make:provider` | `Name` | `app/Providers/{name}.ex` |
 | `make:request` | `Name` | `app/Http/Requests/{name}.ex` |
 | `make:resource` | `Name` | `app/Http/Resources/{name}.ex` |
+| `make:observer` | `Name` | `app/Observers/{name}.ex` |
+| `make:enum` | `Name` | `app/Enums/{name}.ex` |
 | `make:rule` | `Name` | `app/Rules/{name}.ex` |
 | `make:seeder` | `Name` | `database/seeders/{name}.ex` |
 

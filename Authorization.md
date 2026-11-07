@@ -43,6 +43,14 @@ end
 
 # Raises Laravex.Http.HttpException (403) on failure
 Laravex.Auth.Gate.authorize(user, :update_post, post)
+
+# Check any/none of several abilities
+Laravex.Auth.Gate.any?(user, [:update_post, :delete_post], post)
+Laravex.Auth.Gate.none?(user, [:ban_user, :impersonate], nil)
+
+# Inspect an authorization decision (returns a map with allowed?, message, code, ability)
+result = Laravex.Auth.Gate.inspect(user, :update_post, post)
+# => %{allowed?: true, message: nil, code: 200, ability: "update_post"}
 ```
 
 ### Via the Guard
@@ -55,6 +63,43 @@ user = Laravex.Auth.Guard.user(request)
 Laravex.Auth.Guard.allows?(user, :update_post, post)
 Laravex.Auth.Guard.denies?(user, :view_admin)
 Laravex.Auth.Guard.authorize(user, :update_post, post)  # raises on failure
+```
+
+### User-scoped Gate
+
+Obtain a Gate instance bound to a specific user (Laravel `Gate::forUser`):
+
+```elixir
+gate = Laravex.Auth.Gate.for_user(user)
+gate |> Laravex.Auth.Gate.UserGate.allows?(:update_post, post)
+gate |> Laravex.Auth.Gate.UserGate.any?([:update_post, :delete_post], post)
+gate |> Laravex.Auth.Gate.UserGate.inspect(:update_post, post)
+```
+
+### Before and After Hooks
+
+Intercept every Gate check with a global callback:
+
+```elixir
+# `before` — return true/false to short-circuit; return nil to continue
+Laravex.Auth.Gate.before(fn user, ability ->
+  if user.is_super_admin, do: true, else: nil
+end)
+
+# `after_check` — receives the final result and can modify it
+Laravex.Auth.Gate.after_check(fn user, ability, result, resource ->
+  result  # or override with true/false
+end)
+```
+
+### Removing Gate Definitions
+
+```elixir
+# Remove an ability (Laravel `Gate::forget`)
+Laravex.Auth.Gate.forget(:update_post)
+
+# Alias
+Laravex.Auth.Gate.undefine(:update_post)
 ```
 
 ## Policies
@@ -127,6 +172,28 @@ If the user is unauthenticated, a 401 is returned (JSON) or a redirect to `/logi
 |-------|-----------|
 | `can:<ability>` | Checks gate/policy; 401 if unauthenticated, 403 if denied |
 | `can:<ability>,<param>` | Resolves `route_params[param]` as the resource |
+| `verified` | Requires `email_verified_at` to be set; redirects to `/email/verify` otherwise |
+| `password.confirm` | Requires recent password confirmation; session-stamped for ~3 hours |
+
+### `verified`
+
+Ensures the authenticated user has a verified email (`email_verified_at` is not nil):
+
+```elixir
+Router.get("/dashboard", {DashboardController, :index},
+  middleware: ["auth", "verified"])
+```
+
+### `password.confirm`
+
+Requires the user to re-enter their password before accessing sensitive sections. After confirmation, the timestamp is stored in the session and the user is not prompted again for a configurable window (default 3 hours):
+
+```elixir
+Router.get("/user/delete", {SettingsController, :destroy},
+  middleware: ["auth", "password.confirm"])
+```
+
+---
 
 ## See Also
 

@@ -2,7 +2,9 @@
 
 ## Introduction
 
-Laravex is a pure Elixir/OTP application with a minimal dependency footprint. Its only runtime requirement is an Elixir installation and the `sqlite3` CLI binary — there is no database server to provision and no extra Hex packages to compile. This makes deployment straightforward, though it also means that [[Limitations|certain features available in Laravel]] are not yet supported.
+Laravex is a pure Elixir/OTP application with a minimal dependency footprint. Its runtime requires Elixir and, depending on which drivers you configure, one or more CLI tools (`sqlite3`, `psql`, `mysql`) or external services (Redis over TCP, an SMTP relay, an S3-compatible store). There is no extra Hex package to compile in production.
+
+For the full driver support matrix, see [[Limitations]]. For the official production deployment checklist, refer to `docs/DEPLOY.md` in the repository.
 
 ---
 
@@ -12,10 +14,16 @@ Laravex is a pure Elixir/OTP application with a minimal dependency footprint. It
 |---|---|
 | Elixir | `~> 1.17` |
 | Erlang/OTP | Compatible with the installed Elixir version |
-| `sqlite3` CLI | Available on `PATH` at runtime |
 | Operating system | Linux, macOS (Windows is untested) |
 
-> **No external database server required.** Laravex uses SQLite via the `sqlite3` command-line tool. All you need is the binary on the server's `PATH`.
+**Optional CLI tools** — only needed when the matching driver is configured:
+
+| CLI | Required when |
+|---|---|
+| `sqlite3` | `DB_CONNECTION=sqlite` (the default) |
+| `psql` | `DB_CONNECTION=pgsql` or `postgres` |
+| `mysql` | `DB_CONNECTION=mysql` or `mariadb` |
+| `redis-server` (or remote) | `CACHE_STORE=redis`, `SESSION_DRIVER=redis`, or `QUEUE_CONNECTION=redis` |
 
 ---
 
@@ -45,13 +53,39 @@ APP_KEY=base64:...           # 32-byte base64 key; keep secret
 APP_URL=https://example.com
 APP_DEBUG=false
 
-DB_CONNECTION=sqlite
+# --- Database ---
+DB_CONNECTION=sqlite          # or pgsql / mysql / mariadb
 DB_DATABASE=/var/www/myapp/database/database.sqlite
+# DB_HOST=127.0.0.1           # for pgsql/mysql
+# DB_PORT=5432
+# DB_USERNAME=laravex
+# DB_PASSWORD=secret
 
-SESSION_DRIVER=database       # or file
-CACHE_STORE=database          # or file or array
+# --- Cache ---
+CACHE_STORE=database          # or file | redis | array
 
-MAIL_MAILER=log               # only log and array are supported
+# --- Session ---
+SESSION_DRIVER=database       # or file | redis
+
+# --- Queue ---
+QUEUE_CONNECTION=database     # or redis | sync | deferred
+
+# --- Mail ---
+MAIL_MAILER=smtp              # or log | array
+MAIL_HOST=smtp.mailgun.org
+MAIL_PORT=587
+MAIL_USERNAME=postmaster@example.com
+MAIL_PASSWORD=secret
+
+# --- Redis (when any driver uses redis) ---
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+
+# --- S3 (when FILESYSTEM_DISK=s3) ---
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=my-bucket
 ```
 
 Generate a fresh `APP_KEY`:
@@ -84,7 +118,7 @@ Before starting the server, run any pending database migrations:
 MIX_ENV=prod ./artisan migrate
 ```
 
-This creates `database/database.sqlite` if it does not already exist and applies all unapplied migration files in `database/migrations/`.
+This creates the database (or connects to MySQL/PostgreSQL) if it does not already exist and applies all unapplied migration files in `database/migrations/`.
 
 ---
 
@@ -207,8 +241,22 @@ Requests received while in maintenance mode are rejected with a `503` response b
 
 - **SQLite performance** — for high-read workloads, consider setting `journal_mode=WAL` in `config/database.exs` and ensuring the database file lives on fast local storage.
 
+- **PostgreSQL/MySQL connection overhead** — the CLI-based adapter spawns a new process for each query. For high-throughput workloads, place a connection pooler (e.g. PgBouncer, ProxySQL) between the app server and the database. See [[Limitations]] for details.
+
 ---
 
-## Driver Limitations
+## Driver Notes
 
-Laravex supports only a subset of the drivers available in Laravel. Before deploying, review [[Limitations]] to confirm your chosen drivers are implemented.
+Laravex's drivers ship zero Hex runtime dependencies. The trade-offs are:
+
+| Subsystem | Production-ready options |
+|---|---|
+| Database | SQLite (single-node), PostgreSQL or MySQL via CLI |
+| Cache | `database`, `file`, or `redis` |
+| Session | `database`, `file`, or `redis` |
+| Queue | `database` or `redis` |
+| Mail | `smtp` (plain TCP/TLS) |
+| Storage | `local` or `s3` (SigV4-signed `:httpc`) |
+| Broadcasting | `pubsub` (in-process only) |
+
+Before deploying, review [[Limitations]] to confirm your chosen drivers are implemented and to understand the remaining constraints of each.

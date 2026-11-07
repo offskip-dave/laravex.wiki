@@ -64,6 +64,23 @@ Wrap any content you want the compiler to leave alone in `@verbatim`:
 @endunless
 ```
 
+### Switch
+
+```blade
+@switch($status)
+  @case('published')
+    <span class="badge-green">Published</span>
+    @break
+  @case('draft')
+    <span class="badge-gray">Draft</span>
+    @break
+  @default
+    <span class="badge-red">Unknown</span>
+@endswitch
+```
+
+Each `@case` is evaluated against the switch expression using `==`. `@default` is used when no case matches. `@break` terminates the matched case block.
+
 ### Isset and Empty
 
 ```blade
@@ -230,6 +247,10 @@ Stacks let child views push content (scripts, styles) into named slots in a layo
 @pushOnce('scripts')
   <script src="/chart.js"></script>
 @endPushOnce
+
+@prependOnce('scripts')
+  <script src="/early-once.js"></script>
+@endPrependOnce
 ```
 
 ```blade
@@ -273,17 +294,23 @@ After a failed validation redirect, the previous input is re-populated with `old
 <input type="text" name="name"  value="{{ old('name', $user.name) }}">
 ```
 
-### @selected and @checked
+### @selected, @checked, @disabled, @readonly, and @required
 
-Conditionally add `selected` or `checked` attributes:
+Conditionally add HTML boolean attributes:
 
 ```blade
 <option value="admin" @selected($user.role == 'admin')>Admin</option>
 
 <input type="checkbox" name="active" @checked($user.active)>
+
+<input type="text" name="email" @disabled($locked)>
+
+<input type="text" name="slug" @readonly($readOnly)>
+
+<input type="email" name="email" @required($required)>
 ```
 
-Also supports `old()` comparisons:
+Each directive evaluates the expression and emits the attribute name when truthy. All support `old()` comparisons:
 
 ```blade
 <option value="published" @selected(old('status') == 'published')>Published</option>

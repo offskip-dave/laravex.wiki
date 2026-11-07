@@ -43,6 +43,10 @@ Collection.last(collection)
 
 Collection.to_list(collection)
 # => [%{name: "Alice"}, %{name: "Bob"}]
+
+# sole — return the only item, or raise if empty / ambiguous
+Collection.new([42]) |> Collection.sole()
+# => 42
 ```
 
 ### Checking State
@@ -197,6 +201,50 @@ result =
   |> Collection.sort_by(:name)
   |> Collection.pluck(:email)
   |> Collection.to_list()
+```
+
+---
+
+---
+
+### Set Operations
+
+```elixir
+# diff — items in the left collection not in the right
+Collection.diff(a, b)
+
+# intersect — items present in both collections
+Collection.intersect(a, b)
+Collection.intersect(collection, [1, 2, 3])
+```
+
+### Sliding Windows
+
+Produce overlapping sub-collections of a fixed size (Laravel `sliding`):
+
+```elixir
+Collection.new([1, 2, 3, 4, 5]) |> Collection.sliding(3)
+# => Collection of [Collection{[1,2,3]}, Collection{[2,3,4]}, Collection{[3,4,5]}]
+
+# Optional step (default 1)
+Collection.sliding(collection, 3, 2)
+```
+
+### Cross Join (Cartesian Product)
+
+```elixir
+Collection.new(["S", "M", "L"]) |> Collection.cross_join(["red", "blue"])
+# => Collection of [["S","red"], ["S","blue"], ["M","red"], ["M","blue"], ...]
+```
+
+### Wrapping
+
+```elixir
+# Wrap a value: nil → empty, Collection → itself, other → [other]
+Collection.wrap(nil)        # => %Collection{items: []}
+Collection.wrap(42)         # => %Collection{items: [42]}
+Collection.wrap([1, 2])     # => %Collection{items: [1, 2]}
+Collection.wrap(collection) # => collection (unchanged)
 ```
 
 ---

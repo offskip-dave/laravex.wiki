@@ -2,61 +2,66 @@
 
 ## Introduction
 
-Laravex is a faithful Elixir port of the Laravel developer experience, but it is not a full reimplementation of every Laravel subsystem. The configuration files mirror Laravel's structure so that moving from one to the other is familiar, but the underlying driver implementations cover only the most portable options. This page documents exactly what is supported and what is not, so you can make informed architectural decisions before building.
+Laravex is a faithful Elixir port of the Laravel developer experience, but it is not a full reimplementation of every Laravel subsystem. The configuration files mirror Laravel's structure so that moving from one to the other is familiar, but the underlying driver implementations cover only portable, zero-Hex-dependency options.
 
-> **This page reflects the current source.** Each "Supported" assertion is verified against `lib/laravex/` — not aspirational. Unsupported drivers raise `ArgumentError` at runtime if configured, with a clear message pointing to the supported alternatives.
+> **This page reflects the current source.** Every "Supported" assertion is verified against `lib/laravex/` — not aspirational. Unsupported drivers raise `ArgumentError` at runtime if configured, with a clear message pointing to the supported alternatives.
 
 ---
 
 ## Database
 
-The database layer uses the `sqlite3` CLI tool directly (no Ecto, no Hex database drivers). The connection module is `Laravex.Database.Connection`.
+The database layer shells out to the CLI tool for each adapter (no Ecto, no Hex database drivers). The connection module is `Laravex.Database.Connection`.
 
-| Driver / Connection | Status | Notes |
-|---|---|---|
-| **SQLite** | ✅ Supported | Via `sqlite3` CLI on `PATH`; `DB_CONNECTION=sqlite` |
-| MySQL / MariaDB | ❌ Not implemented | Config key exists; raises if used |
-| PostgreSQL | ❌ Not implemented | Config key exists; raises if used |
-| SQL Server | ❌ Not implemented | Config key exists; raises if used |
-| Redis (database) | ❌ Not available | No Redis client; config key only |
+| Driver / Connection | Status             | Notes                                                         |
+| ------------------- | ------------------ | ------------------------------------------------------------- |
+| **SQLite**          | ✅ Supported       | Via `sqlite3` CLI on `PATH`; `DB_CONNECTION=sqlite` (default) |
+| **MySQL / MariaDB** | ✅ Supported       | Via `mysql` CLI on `PATH`; `DB_CONNECTION=mysql` or `mariadb` |
+| **PostgreSQL**      | ✅ Supported       | Via `psql` CLI on `PATH`; `DB_CONNECTION=pgsql` or `postgres` |
+| SQL Server          | ❌ Not implemented | Config key exists; raises if used                             |
 
-The default database file is `database/database.sqlite`. Override with `DB_DATABASE=/path/to/file.sqlite` in `.env`.
+**Remaining limitations:**
+
+- **No connection pooling.** Every query spawns a new CLI process — not suitable for high-concurrency workloads. Consider connection pooling at the reverse proxy or load balancer level.
+- **SQLite-biased Blueprint types.** Column type macros (`string`, `boolean`, `timestamp`, etc.) emit SQLite-friendly SQL (`TEXT`, `INTEGER`). MySQL- and PostgreSQL-native types (e.g. `JSONB`, `ENUM`, `TINYINT`) must be declared with `Blueprint.add(bp, raw_sql)`.
+- **Limited schema introspection.** `has_table?` / `has_column?` / `has_index?` use SQLite's `sqlite_master`; MySQL and PostgreSQL introspect with equivalent queries, but column info is string-keyed and may differ across adapters.
 
 ---
 
 ## Cache
 
-Cache is managed by `Laravex.Cache.Manager`. The supported drivers match Laravel's file-system-friendly options.
+Cache is managed by `Laravex.Cache.Manager`.
 
-| Driver | Status | Env var |
-|---|---|---|
-| **array** | ✅ Supported | `CACHE_STORE=array` |
-| **file** | ✅ Supported | `CACHE_STORE=file` |
-| **database** | ✅ Supported | `CACHE_STORE=database` |
-| Redis | ❌ Not implemented | No Redis client |
-| Memcached | ❌ Not implemented | No Memcached client |
-| DynamoDB | ❌ Not implemented | No AWS SDK |
-| Octane | ❌ Not available | No Octane equivalent |
+| Driver       | Status             | Env var                |
+| ------------ | ------------------ | ---------------------- |
+| **array**    | ✅ Supported       | `CACHE_STORE=array`    |
+| **file**     | ✅ Supported       | `CACHE_STORE=file`     |
+| **database** | ✅ Supported       | `CACHE_STORE=database` |
+| **redis**    | ✅ Supported       | `CACHE_STORE=redis`    |
+| Memcached    | ❌ Not implemented | No Memcached client    |
+| DynamoDB     | ❌ Not implemented | No AWS SDK             |
+| Octane       | ❌ Not available   | No Octane equivalent   |
 
-Default: `CACHE_STORE=database` (falls back to `array` if `cache` table is missing).
+Default: `CACHE_STORE=database` (falls back to `array` if the `cache` table is missing).
 
-**Available API:** `Laravex.Cache.Manager.put/3`, `get/2`, `forget/1`, `flush/0`, `remember/3`.
+**Remaining Redis limitations:** plain TCP via `:gen_tcp` only (no TLS, no Redis Cluster / Sentinel, no connection pooling). `AUTH` is sent when `database.redis.*.password` (or `REDIS_PASSWORD`) is set.
 
 ---
 
 ## Session
 
-Sessions are managed by `Laravex.Session.Store`. ETS is always used as a request-local cache; persistence is driver-dependent.
+Sessions are managed by `Laravex.Session.Store`.
 
-| Driver | Status | Env var |
-|---|---|---|
-| **file** | ✅ Supported | `SESSION_DRIVER=file` |
-| **database** | ✅ Supported | `SESSION_DRIVER=database` |
-| cookie | ❌ Not implemented | — |
-| Redis | ❌ Not implemented | No Redis client |
-| DynamoDB | ❌ Not implemented | No AWS SDK |
+| Driver       | Status             | Env var                   |
+| ------------ | ------------------ | ------------------------- |
+| **file**     | ✅ Supported       | `SESSION_DRIVER=file`     |
+| **database** | ✅ Supported       | `SESSION_DRIVER=database` |
+| **redis**    | ✅ Supported       | `SESSION_DRIVER=redis`    |
+| cookie       | ❌ Not implemented | —                         |
+| DynamoDB     | ❌ Not implemented | No AWS SDK                |
 
 Default: `SESSION_DRIVER=database`. Sessions expire after `SESSION_LIFETIME` minutes (default 120). Garbage collection runs probabilistically (`session.lottery = [2, 100]`).
+
+**Remaining Redis limitations:** same as Cache — no TLS, no Cluster, no password auth over the wire.
 
 ---
 
@@ -64,17 +69,19 @@ Default: `SESSION_DRIVER=database`. Sessions expire after `SESSION_LIFETIME` min
 
 Mail is handled by `Laravex.Mail.Mailer`.
 
-| Driver | Status | Env var |
-|---|---|---|
-| **log** | ✅ Supported | `MAIL_MAILER=log` — writes to the application log |
-| **array** | ✅ Supported | `MAIL_MAILER=array` — for testing; accessible via `Mailer.sent/0` |
-| SMTP | ❌ Not implemented | No SMTP client |
-| AWS SES | ❌ Not implemented | No AWS SDK |
-| Postmark | ❌ Not implemented | No HTTP client driver |
-| Resend | ❌ Not implemented | No HTTP client driver |
-| Sendmail | ❌ Not implemented | No sendmail wrapper |
+| Driver    | Status             | Env var                                                           |
+| --------- | ------------------ | ----------------------------------------------------------------- |
+| **log**   | ✅ Supported       | `MAIL_MAILER=log` — writes to the application log                 |
+| **array** | ✅ Supported       | `MAIL_MAILER=array` — for testing; accessible via `Mailer.sent/0` |
+| **smtp**  | ✅ Supported       | `MAIL_MAILER=smtp` — zero-dep SMTP via `:gen_tcp` / `:ssl`        |
+| AWS SES   | ❌ Not implemented | No AWS SDK                                                        |
+| Postmark  | ❌ Not implemented | No HTTP client driver                                             |
+| Resend    | ❌ Not implemented | No HTTP client driver                                             |
+| Sendmail  | ❌ Not implemented | No sendmail wrapper                                               |
 
 Default: `MAIL_MAILER=log`. To test mail without sending, call `Laravex.Mail.Mailer.fake/0` and assert with `Laravex.Mail.Mailer.assert_sent/1`.
+
+**Remaining SMTP limitations:** `AUTH LOGIN` mechanism only (no `PLAIN`, no `XOAUTH2`). No connection reuse — a new TCP connection is opened per message. No inline attachment encoding.
 
 ---
 
@@ -82,16 +89,21 @@ Default: `MAIL_MAILER=log`. To test mail without sending, call `Laravex.Mail.Mai
 
 Storage is handled by `Laravex.Filesystem.Storage`.
 
-| Driver | Status | Env var |
-|---|---|---|
-| **local** | ✅ Supported | `FILESYSTEM_DISK=local` |
-| S3 | ❌ Not implemented | No AWS SDK; raises `ArgumentError` if configured |
-| FTP / SFTP | ❌ Not available | — |
-| Cloudflare R2 | ❌ Not available | — |
+| Driver     | Status           | Env var                                                                  |
+| ---------- | ---------------- | ------------------------------------------------------------------------ |
+| **local**  | ✅ Supported     | `FILESYSTEM_DISK=local`                                                  |
+| **s3**     | ✅ Supported     | `FILESYSTEM_DISK=s3`; also works with S3-compatible services (MinIO, R2) |
+| FTP / SFTP | ❌ Not available | —                                                                        |
 
-Default: `FILESYSTEM_DISK=local`. The public disk (`public/`) maps to `storage/app/public`; run `./artisan storage:link` to expose it via `/storage`.
+Default: `FILESYSTEM_DISK=local`.
 
-**Available API:** `put/4`, `get/2`, `exists?/2`, `delete/2`, `size/2`, `copy/3`, `move/3`, `files/2`, `delete_directory/2`, `store/3`, `url/2`, `path/2`, `download/2`.
+**Remaining S3 limitations:**
+
+- Bodies are loaded into memory in full (no streaming).
+- No automatic retry on transient network errors.
+- No multi-part upload support.
+- `stream_download` is local-only; it falls back to a full read on S3 disks.
+- TLS validation uses OTP's default `:httpc` behaviour (no custom CA bundle).
 
 ---
 
@@ -99,16 +111,18 @@ Default: `FILESYSTEM_DISK=local`. The public disk (`public/`) maps to `storage/a
 
 Jobs are dispatched through `Laravex.Queue.Worker`.
 
-| Driver | Status | Env var |
-|---|---|---|
-| **sync** | ✅ Supported | `QUEUE_CONNECTION=sync` — runs job immediately in-process |
-| **database** | ✅ Supported | `QUEUE_CONNECTION=database` — persists to `jobs` table (SQLite) |
-| **deferred** | ✅ Supported | `QUEUE_CONNECTION=deferred` — in-memory ETS, processed asynchronously |
-| Redis | ❌ Not implemented | No Redis client |
-| AWS SQS | ❌ Not implemented | No AWS SDK |
-| Beanstalkd | ❌ Not implemented | No Beanstalkd client |
+| Driver       | Status             | Env var                                                               |
+| ------------ | ------------------ | --------------------------------------------------------------------- |
+| **sync**     | ✅ Supported       | `QUEUE_CONNECTION=sync` — runs job immediately in-process             |
+| **database** | ✅ Supported       | `QUEUE_CONNECTION=database` — persists to `jobs` table                |
+| **deferred** | ✅ Supported       | `QUEUE_CONNECTION=deferred` — in-memory ETS, processed asynchronously |
+| **redis**    | ✅ Supported       | `QUEUE_CONNECTION=redis` — RESP `LPUSH`/`BRPOP` via `:gen_tcp`        |
+| AWS SQS      | ❌ Not implemented | No AWS SDK                                                            |
+| Beanstalkd   | ❌ Not implemented | No Beanstalkd client                                                  |
 
 Default: `QUEUE_CONNECTION=database`.
+
+**Remaining Redis limitations:** same as Cache — no TLS, no Cluster, no password auth.
 
 ---
 
@@ -116,14 +130,17 @@ Default: `QUEUE_CONNECTION=database`.
 
 Events are broadcast via `Laravex.Broadcasting.Broadcaster`.
 
-| Driver | Status | Env var |
-|---|---|---|
-| **log** | ✅ Supported | `BROADCAST_CONNECTION=log` |
-| **null** | ✅ Supported | `BROADCAST_CONNECTION=null` |
-| **array** | ✅ Supported | `BROADCAST_CONNECTION=array` — for testing |
-| Reverb | ❌ Not implemented | No WebSocket server |
-| Pusher | ❌ Not implemented | No Pusher client |
-| Ably | ❌ Not implemented | No Ably client |
+| Driver     | Status             | Env var                                                       |
+| ---------- | ------------------ | ------------------------------------------------------------- |
+| **log**    | ✅ Supported       | `BROADCAST_CONNECTION=log`                                    |
+| **null**   | ✅ Supported       | `BROADCAST_CONNECTION=null`                                   |
+| **array**  | ✅ Supported       | `BROADCAST_CONNECTION=array` — for testing                    |
+| **pubsub** | ✅ Supported       | `BROADCAST_CONNECTION=pubsub` — in-process `Registry` fan-out |
+| Reverb     | ❌ Not implemented | No WebSocket server                                           |
+| Pusher     | ⚠️ Stub only       | Config scaffold exists; no live Pusher client                 |
+| Ably       | ❌ Not implemented | No Ably client                                                |
+
+**Remaining pubsub limitation:** in-process only. `Registry.dispatch` delivers to PIDs within the same BEAM node — messages are **not** relayed across cluster nodes or to browser clients. Use Pusher or Ably for real-time WebSocket delivery to end users.
 
 ---
 
@@ -131,51 +148,48 @@ Events are broadcast via `Laravex.Broadcasting.Broadcaster`.
 
 Logging is handled by `Laravex.Log.Logger`.
 
-| Driver | Status |
-|---|---|
-| **single** | ✅ Supported — single log file |
-| **daily** | ✅ Supported — date-rotated files |
-| **monthly** | ✅ Supported — month-rotated files |
-| **stderr** | ✅ Supported — writes to standard error |
-| **errorlog** | ✅ Supported — Erlang error logger |
-| **null** | ✅ Supported — discards all output |
-| Slack | ❌ Not implemented |
-| Syslog | ❌ Not implemented |
-| Papertrail | ❌ Not implemented |
-| Fluentd / Logtail | ❌ Not available |
+| Driver               | Status                                  |
+| -------------------- | --------------------------------------- |
+| **single**           | ✅ Supported — single log file          |
+| **daily**            | ✅ Supported — date-rotated files       |
+| **monthly**          | ✅ Supported — month-rotated files      |
+| **stderr**           | ✅ Supported — writes to standard error |
+| **errorlog**         | ✅ Supported — Erlang error logger      |
+| **null**             | ✅ Supported — discards all output      |
+| Slack                | ❌ Not implemented                      |
+| Syslog               | ❌ Not implemented                      |
+| Papertrail / Logtail | ❌ Not available                        |
 
 ---
 
 ## Notifications
 
-Notifications are sent via `Laravex.Notifications.Notifier`. Channels are dispatched based on the `via/1` callback on the notification module.
+Notifications are sent via `Laravex.Notifications.Notifier`.
 
-| Channel | Status |
-|---|---|
-| **mail** | ✅ Via `Laravex.Mail.Mailer` (log/array only) |
-| **database** | ✅ Stored in `notifications` table (SQLite) |
-| **log** | ✅ Written to application log |
-| **broadcast** | ✅ Via `Laravex.Broadcasting.Broadcaster` (log/null/array) |
-| Slack | ❌ Not implemented |
-| Vonage (SMS) | ❌ Not implemented |
-| Telegram | ❌ Not available |
+| Channel       | Status                                                                  |
+| ------------- | ----------------------------------------------------------------------- |
+| **mail**      | ✅ Via `Laravex.Mail.Mailer` (log / array / smtp)                       |
+| **database**  | ✅ Stored in `notifications` table                                      |
+| **log**       | ✅ Written to application log                                           |
+| **broadcast** | ✅ Via `Laravex.Broadcasting.Broadcaster` (log / null / array / pubsub) |
+| Slack         | ❌ Not implemented                                                      |
+| Vonage (SMS)  | ❌ Not implemented                                                      |
 
 ---
 
 ## Other Unsupported Features
 
-| Feature | Status | Notes |
-|---|---|---|
-| Redis | ❌ Not available | No Redis client across any subsystem |
-| WebSockets / Reverb | ❌ Not available | Real-time push not supported |
-| Horizon | ❌ Not available | No Laravel Horizon equivalent |
-| Telescope | ❌ Not available | No debug assistant |
-| Octane | ❌ Not available | Laravex runs as a native OTP application |
-| Deferred provider loading | ❌ Not implemented | All providers boot eagerly at startup |
-| MySQL / PostgreSQL | ❌ Not implemented | SQLite only |
-| Eloquex relationships (all) | ⚠️ Partial | See [[Eloquex-Relationships]] |
-| Multi-tenancy / multi-DB | ❌ Not available | Single SQLite connection |
-| Rate limiting (Redis-backed) | ❌ Not available | In-process only |
+| Feature                   | Status             | Notes                                                                 |
+| ------------------------- | ------------------ | --------------------------------------------------------------------- |
+| Redis (cache/session/queue) | ✅ Supported     | RESP over `:gen_tcp`; see Cache / Session / Queues above              |
+| WebSockets / Reverb       | ❌ Not available   | No Reverb/Pusher protocol; use `pubsub` for in-process fan-out only   |
+| Horizon                   | ❌ Not available   | No Laravel Horizon equivalent                                         |
+| Telescope                 | ❌ Not available   | No debug assistant                                                    |
+| Octane / Nova / Passport / Scout / Socialite | ❌ Not available | Out of scope for now                               |
+| Deferred provider loading | ❌ Not implemented | All providers boot eagerly at startup                                 |
+| SQL Server                | ❌ Not implemented | Config key exists; raises if used                                     |
+| Multi-tenancy / multi-DB  | ❌ Not available   | Single default connection at a time                                   |
+| Rate limiting             | ⚠️ Cache-backed    | Uses the configured cache store (including Redis when selected)       |
 
 ---
 

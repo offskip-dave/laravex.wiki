@@ -117,6 +117,12 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 %{"field" => ["required", "string", "max:255"]}
 ```
 
+### Bail
+
+| Rule | Description |
+|------|-------------|
+| `bail` | Stop validating this field after the first failure |
+
 ### Presence
 
 | Rule | Description |
@@ -124,8 +130,13 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `required` | Field must be present and not blank |
 | `sometimes` | Only validate when the field is present |
 | `present` | Field key must exist (value may be blank) |
+| `present_if:other,value` | Must be present when `other` equals `value` |
+| `present_unless:other,value` | Must be present unless `other` equals `value` |
 | `filled` | When present, must not be blank |
 | `nullable` | Allow `nil`; skip further rules |
+| `missing` | Field must be absent |
+| `missing_if:other,value` | Must be missing when `other` equals `value` |
+| `missing_unless:other,value` | Must be missing unless `other` equals `value` |
 
 ### Conditional Presence
 
@@ -145,6 +156,7 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `prohibited` | Field must be absent/blank |
 | `prohibited_if:other,value` | Prohibited when `other` equals `value` |
 | `prohibited_unless:other,value` | Prohibited unless `other` equals `value` |
+| `prohibits:a,b` | When present, the listed fields must be absent |
 
 ### Type
 
@@ -153,8 +165,19 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `string` | Must be a string |
 | `integer` | Must be an integer (or parsable integer string) |
 | `numeric` | Must be numeric (integer or float) |
+| `decimal` | Must be numeric; optionally `decimal:2` (exactly 2 d.p.) or `decimal:1,3` (1–3 d.p.) |
 | `boolean` | Must be `true`, `false`, `1`, `0`, `"1"`, `"0"`, `"true"`, `"false"` |
 | `array` | Must be a list or map |
+| `json` | Must be a valid JSON string |
+| `ip` | Must be a valid IPv4 or IPv6 address |
+| `ipv4` | Must be a valid IPv4 address |
+| `ipv6` | Must be a valid IPv6 address |
+| `mac_address` | Must match `XX:XX:XX:XX:XX:XX` or `XX-XX-XX-XX-XX-XX` |
+| `lowercase` | Must be entirely lowercase |
+| `uppercase` | Must be entirely uppercase |
+| `ascii` | Must contain only ASCII characters (0x00–0x7F) |
+| `hex_color` | Must be a valid hexadecimal colour (`#RGB`, `#RRGGBB`, `#RRGGBBAA`) |
+| `ulid` | Must be a valid ULID (Crockford Base32, 26 characters) |
 
 ### Size and Length
 
@@ -166,6 +189,7 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `size:n` | Exact length (strings) or exact count (lists) |
 | `digits:n` | Exactly n digits |
 | `digits_between:min,max` | Between min and max digits |
+| `multiple_of:n` | Numeric value must be a multiple of `n` |
 
 ### Format
 
@@ -174,9 +198,14 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `email` | Must contain `@` |
 | `url` | Must be a valid HTTP/HTTPS URL |
 | `uuid` | Must match UUID v1–v5 format |
+| `ulid` | Must be a valid ULID |
 | `alpha` | Letters only (Unicode) |
 | `alpha_num` | Letters and numbers only (Unicode) |
 | `alpha_dash` | Letters, numbers, dashes, and underscores (Unicode) |
+| `ascii` | ASCII characters only |
+| `hex_color` | Valid hex colour |
+| `lowercase` | Must be lowercase |
+| `uppercase` | Must be uppercase |
 | `regex:pattern` | Must match the given regular expression |
 | `date` | Must be a valid ISO 8601 date or datetime |
 | `date_format:format` | Must match the given date format (`Y-m-d` or `Y-m-d H:i:s`) |
@@ -193,7 +222,9 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `lt:other` | Less than |
 | `lte:other` | Less than or equal to |
 | `after:date` | Must be a date after the given date or field |
+| `after_or_equal:date` | Must be a date on or after the given date or field |
 | `before:date` | Must be a date before the given date or field |
+| `before_or_equal:date` | Must be a date on or before the given date or field |
 
 ### Inclusion / Exclusion
 
@@ -202,14 +233,22 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `in:a,b,c` | Value must be in the given list |
 | `not_in:a,b,c` | Value must not be in the given list |
 | `starts_with:a,b` | Must start with one of the given prefixes |
+| `doesnt_start_with:a,b` | Must not start with any of the given prefixes |
 | `ends_with:a,b` | Must end with one of the given suffixes |
+| `doesnt_end_with:a,b` | Must not end with any of the given suffixes |
+| `contains:a,b` | Must contain one of the given values (string or array) |
+| `doesnt_contain:a,b` | Must not contain any of the given values |
+| `distinct` | Array field must have no duplicate values |
+| `required_array_keys:a,b` | Array/map must contain all of the given keys |
 
 ### Boolean-like
 
 | Rule | Description |
 |------|-------------|
 | `accepted` | Must be `true`, `1`, `"1"`, `"true"`, `"yes"`, or `"on"` |
+| `accepted_if:other,value` | Must be accepted when `other` equals `value` |
 | `declined` | Must be `false`, `0`, `"0"`, `"false"`, `"no"`, or `"off"` |
+| `declined_if:other,value` | Must be declined when `other` equals `value` |
 
 ### Files
 
@@ -218,7 +257,9 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `file` | Must be an `UploadedFile` struct |
 | `image` | Must be an `UploadedFile` with an image MIME type |
 | `mimes:jpg,png` | File extension must be in the given list |
+| `extensions:jpg,png` | Alias for `mimes` — file extension must match |
 | `mimetypes:image/jpeg,image/png` | MIME type must be in the given list |
+| `dimensions:width=200,height=100` | Image dimensions must satisfy the constraints |
 
 ### Database
 
@@ -227,6 +268,16 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `unique:table,column,ignore_id` | Value must not already exist in the database |
 | `exists:table,column` | Value must exist in the database |
 
+### Password
+
+| Rule | Description |
+|------|-------------|
+| `password` | Minimum 8 characters |
+| `password:letters,mixed,numbers,symbols` | Flags: `letters` (≥1 letter), `mixed` (upper + lower), `numbers` (≥1 digit), `symbols` (≥1 symbol) |
+| `current_password` | Must match the authenticated user's current password |
+
+Example: `"password:letters,numbers,symbols"` requires at least one letter, one number, and one symbol (minimum 8 characters).
+
 ### Exclusion
 
 | Rule | Description |
@@ -234,6 +285,8 @@ Rules may be provided as a pipe-separated string, a list, or a mix:
 | `exclude` | Always exclude this field from the validated output |
 | `exclude_if:other,value` | Exclude when another field equals the given value |
 | `exclude_unless:other,value` | Exclude unless another field equals the given value |
+| `exclude_with:other` | Exclude when any of the listed fields are present |
+| `exclude_without:other` | Exclude when any of the listed fields are absent |
 
 ### Wildcards
 

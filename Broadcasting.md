@@ -1,8 +1,6 @@
 # Broadcasting
 
-Laravex's event broadcasting system lets you share server-side events with your client-side JavaScript application. The broadcaster is implemented as an OTP `GenServer` in `Laravex.Broadcasting.Broadcaster` and supports the `log`, `null`, and `array` drivers.
-
-> **Scope:** Laravex's built-in broadcaster covers the `log`, `null`, and `array` drivers. Reverb, Pusher, and Ably are listed in the config scaffold but are **not** implemented — set `BROADCAST_CONNECTION=log` for local development and wire a third-party client for production.
+Laravex's event broadcasting system lets you share server-side events with your client-side JavaScript application. The broadcaster is implemented as an OTP `GenServer` in `Laravex.Broadcasting.Broadcaster` and supports the `log`, `null`, `array`, and `pubsub` drivers.
 
 ---
 
@@ -25,8 +23,17 @@ The generated config reads `BROADCAST_CONNECTION` from your environment:
 %{
   "default" => Laravex.Env.get("BROADCAST_CONNECTION", "log"),
   "connections" => %{
-    "log" => %{"driver" => "log"},
-    "null" => %{"driver" => "null"}
+    "log"    => %{"driver" => "log"},
+    "null"   => %{"driver" => "null"},
+    "array"  => %{"driver" => "array"},
+    "pubsub" => %{"driver" => "pubsub"},
+    "pusher" => %{
+      "driver"  => "pusher",
+      "app_id"  => Laravex.Env.get("PUSHER_APP_ID"),
+      "key"     => Laravex.Env.get("PUSHER_APP_KEY"),
+      "secret"  => Laravex.Env.get("PUSHER_APP_SECRET"),
+      "cluster" => Laravex.Env.get("PUSHER_APP_CLUSTER", "mt1")
+    }
   }
 }
 ```
@@ -38,7 +45,7 @@ The generated config reads `BROADCAST_CONNECTION` from your environment:
 Set `BROADCAST_CONNECTION` in your `.env` file:
 
 ```
-BROADCAST_CONNECTION=log
+BROADCAST_CONNECTION=pubsub
 ```
 
 | Driver | Behaviour |
@@ -46,6 +53,33 @@ BROADCAST_CONNECTION=log
 | `log` | Writes the broadcast payload to the application log via `Laravex.Log.Logger.info/2` |
 | `null` | Silently discards all events |
 | `array` | Stores events in-memory (useful in tests — see [Testing](#testing)) |
+| `pubsub` | Delivers events to subscribed BEAM processes via `Registry` (in-process fan-out) |
+| `pusher` | ⚠️ Config scaffold only — no live Pusher HTTP client is implemented |
+
+---
+
+## PubSub Driver
+
+The `pubsub` driver uses an Elixir `Registry` (`Laravex.Broadcasting.PubsubRegistry`) for in-process fan-out. Any process can subscribe to a channel and will receive broadcast events as `{:laravex_broadcast, channel, message}` messages.
+
+```elixir
+# Subscribe the current process to a channel
+Laravex.Broadcasting.Drivers.Pubsub.subscribe("orders.42")
+
+# Unsubscribe from all channels
+Laravex.Broadcasting.Drivers.Pubsub.unsubscribe()
+```
+
+Subscribed processes receive:
+
+```elixir
+receive do
+  {:laravex_broadcast, channel, %{event: event, data: data, at: at}} ->
+    IO.inspect({channel, event, data})
+end
+```
+
+> **Scope:** `pubsub` is **in-process only**. `Registry.dispatch` delivers to PIDs within the same BEAM node — messages are not relayed across cluster nodes or to browser clients. Use Pusher or Ably (via their HTTP APIs) for real-time WebSocket delivery to end users.
 
 ---
 
@@ -174,3 +208,4 @@ events = Laravex.Broadcasting.Broadcaster.sent()
 - [[Events]] — server-side event dispatching
 - [[Notifications]] — the `:broadcast` notification channel
 - [[Artisan-Console]] — `install:broadcasting`
+- [[Limitations]] — pubsub scope and Pusher stub details

@@ -16,6 +16,7 @@
 | Eloquex ORM | ActiveRecord-style models with relations, scopes, pagination, factories |
 | Artisan CLI | `./artisan` wraps `mix` tasks; `migrate`, `make:model`, `tinker`, and more |
 | Zero Phoenix deps | No LiveView, no contexts-as-UX, no `lib/my_app_web` |
+| Zero Hex runtime deps | All drivers use OTP stdlib + optional host CLIs; no Hex packages in prod |
 
 ---
 
@@ -35,7 +36,27 @@ mix compile
 
 Your application will be available at `http://localhost:8000`.
 
-> **Note:** Laravex requires **Elixir ~> 1.17** and a compatible Erlang/OTP release. See [[Installation]] for full prerequisites. The framework is SQLite-first today — see [[Limitations]] for the driver matrix.
+> **Note:** Laravex requires **Elixir ~> 1.17** and a compatible Erlang/OTP release. See [[Installation]] for full prerequisites.
+
+---
+
+## What's Included
+
+| Subsystem | Supported drivers |
+|---|---|
+| **Database** | SQLite (default) · MySQL/MariaDB · PostgreSQL |
+| **Cache** | array · file · database · redis |
+| **Session** | file · database · redis |
+| **Queue** | sync · database · deferred · redis |
+| **Mail** | log · array · smtp |
+| **File Storage** | local · s3 (S3-compatible, SigV4) |
+| **Broadcasting** | null · log · array · pubsub (in-process Registry) |
+| **Logging** | single · daily · monthly · stderr · errorlog · null |
+| **Notifications** | mail · database · log · broadcast |
+
+All drivers are zero-Hex-dependency — queries and connections use OTP stdlib, CLI tools, or `:gen_tcp`/`:httpc` directly.
+
+> **Driver status and remaining limitations:** See [[Limitations]] for the full matrix, including what is *not* yet implemented (SQL Server, Reverb, Horizon, Redis TLS, SMTP PLAIN auth, etc.).
 
 ---
 

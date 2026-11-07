@@ -76,6 +76,39 @@ request = Laravex.Auth.Guard.login(user, request)
 request = Laravex.Auth.Guard.login(user, request, remember: true)
 ```
 
+## Login by ID
+
+```elixir
+# Log in by primary key (fetches the model automatically)
+{:ok, user, request} = Laravex.Auth.Guard.login_using_id(42, request)
+{:ok, user, request} = Laravex.Auth.Guard.login_using_id(42, request, remember: true)
+# Returns {:error, :invalid} if no user with that ID exists
+```
+
+## Once — Request-only Login
+
+Log a user in for the current request only without touching the session or cookies (useful in tests and single-request contexts):
+
+```elixir
+request = Laravex.Auth.Guard.once(user, request)
+```
+
+## Validate Credentials Without Logging In
+
+```elixir
+case Laravex.Auth.Guard.validate_credentials(%{"email" => email, "password" => password}) do
+  {:ok, user} -> # credentials are valid
+  :error       -> # invalid
+end
+```
+
+## Guest Check
+
+```elixir
+# Returns true when NO user is authenticated (inverse of check?)
+Laravex.Auth.Guard.guest?(request)
+```
+
 ## Logging Out
 
 ```elixir

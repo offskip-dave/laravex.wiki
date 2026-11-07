@@ -163,6 +163,27 @@ Laravex.Events.Dispatcher.listeners()
 
 ---
 
+## Conditional Dispatch
+
+```elixir
+# Only dispatch when condition is truthy
+Laravex.Events.Dispatcher.dispatch_if(post.published, :post_published, %{post: post})
+
+# Only dispatch when condition is falsy
+Laravex.Events.Dispatcher.dispatch_unless(post.draft, :post_published, %{post: post})
+```
+
+## `until` — First Responding Listener
+
+```elixir
+# Calls each listener in turn; stops at the first non-nil return value
+result = Laravex.Events.Dispatcher.until(:find_handler, %{key: "value"})
+```
+
+Mirrors Laravel's `Dispatcher::until`. Useful when you want the first willing listener to handle the event and all subsequent listeners to be skipped.
+
+---
+
 ## See Also
 
 - [[Queues]] — job queue powering queued listeners

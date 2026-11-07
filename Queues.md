@@ -1,6 +1,6 @@
 # Queues
 
-Laravex's queue system allows you to defer time-consuming tasks to be processed in the background. The queue worker is an OTP `GenServer` in `Laravex.Queue.Worker` and supports three connection drivers: `sync`, `database`, and `deferred`.
+Laravex's queue system allows you to defer time-consuming tasks to be processed in the background. The queue worker is an OTP `GenServer` in `Laravex.Queue.Worker` and supports four connection drivers: `sync`, `database`, `deferred`, and `redis`.
 
 ---
 
@@ -12,8 +12,9 @@ Laravex's queue system allows you to defer time-consuming tasks to be processed 
   "default" => Laravex.Env.get("QUEUE_CONNECTION", "database"),
   "connections" => %{
     "sync"     => %{"driver" => "sync"},
-    "database" => %{"driver" => "database"},
-    "deferred" => %{"driver" => "deferred"}
+    "database" => %{"driver" => "database", "queue" => "default"},
+    "deferred" => %{"driver" => "deferred"},
+    "redis"    => %{"driver" => "redis", "connection" => "default", "queue" => "default"}
   }
 }
 ```
@@ -23,8 +24,25 @@ Laravex's queue system allows you to defer time-consuming tasks to be processed 
 | `sync` | Executes jobs immediately in the current process (useful for local development). |
 | `database` | Persists jobs to the `jobs` table. A worker process (`queue:work`) consumes them. |
 | `deferred` | Stores jobs in an in-memory ETS table. Jobs run when the next worker poll fires (`queue:work`). |
+| `redis` | Pushes jobs via `LPUSH` and pops them via `BRPOP` over a plain TCP RESP connection. |
 
-> **Note:** Redis queues are not available in Laravex. Use `QUEUE_CONNECTION=database` for persistent queuing.
+Default: `QUEUE_CONNECTION=database`.
+
+---
+
+## Redis Connection
+
+To use the `redis` driver set the following environment variables:
+
+```
+QUEUE_CONNECTION=redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+Jobs are stored as JSON payloads in a Redis list key `laravex:queue:{queue_name}`. The worker calls `BRPOP` with a 1-second timeout to block until a job arrives.
+
+> **Limitations:** no TLS, no Cluster, no password auth over the wire. The Redis driver uses `:gen_tcp` with the RESP protocol directly — no Hex package required.
 
 ---
 
@@ -85,7 +103,7 @@ App.Jobs.ProcessPodcast.dispatch_sync([podcast.id])
 ```elixir
 Laravex.Queue.Worker.push(App.Jobs.ProcessPodcast, [podcast.id])
 Laravex.Queue.Worker.push(App.Jobs.ProcessPodcast, [podcast.id],
-  connection: "database",
+  connection: "redis",
   queue: "default"
 )
 ```
@@ -110,9 +128,10 @@ Event listeners can be queued by using the `Laravex.Events.ShouldQueue` macro. S
 
 The worker:
 1. Drains the `deferred` ETS table (runs any in-memory jobs whose `available_at` has passed).
-2. Queries the `jobs` table for the next available job (`available_at <= now AND reserved_at IS NULL`).
-3. Marks the job as reserved, executes `job_mod.handle(args)`, then deletes it on success.
-4. On failure: retries up to `tries` times with `backoff` seconds between attempts; on final failure, moves the job to `failed_jobs`.
+2. For the `database` driver: queries the `jobs` table for the next available job (`available_at <= now AND reserved_at IS NULL`).
+3. For the `redis` driver: calls `BRPOP` on the configured list key.
+4. Marks the job as reserved, executes `job_mod.handle(args)`, then deletes it on success.
+5. On failure: retries up to `tries` times with `backoff` seconds between attempts; on final failure, moves the job to `failed_jobs`.
 
 ---
 
@@ -179,7 +198,7 @@ batch = Laravex.Bus.batch(
   name: "CSV Import"
 )
 
-# batch.id      => "uuid-string"
+# batch.id         => "uuid-string"
 # batch.total_jobs => 3
 # batch.pending_jobs => 3
 ```
@@ -238,20 +257,6 @@ Laravex.Bus.cancel(batch)      # or cancel("batch-uuid")
 Laravex.Bus.cancelled?(batch)  # => true | false
 ```
 
-The `Batch` struct fields:
-
-| Field | Description |
-|---|---|
-| `id` | UUID |
-| `name` | Optional name |
-| `total_jobs` | Total jobs dispatched |
-| `pending_jobs` | Jobs not yet completed |
-| `failed_jobs` | Jobs that failed permanently |
-| `failed_job_ids` | List of failed job IDs |
-| `created_at` | Unix timestamp |
-| `finished_at` | Unix timestamp or nil |
-| `cancelled_at` | Unix timestamp or nil |
-
 ---
 
 ## Dispatching via `Laravex.Bus`
@@ -277,3 +282,4 @@ bus().dispatch(App.Jobs.ProcessPodcast, [podcast.id])
 - [[Events]] — queued listeners using `Laravex.Events.ShouldQueue`
 - [[Artisan-Console]] — `queue:work`, `queue:failed`, `queue:batches`, `make:job`
 - [[Database]] — `jobs`, `failed_jobs`, `job_batches` tables
+- [[Limitations]] — Redis transport constraints

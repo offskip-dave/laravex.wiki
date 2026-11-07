@@ -53,15 +53,18 @@ The following variables ship in `.env.example`:
 | `BCRYPT_ROUNDS` | `12` | Hashing cost factor |
 | `LOG_CHANNEL` | `stack` | Primary log channel |
 | `LOG_LEVEL` | `debug` | Minimum log level |
-| `DB_CONNECTION` | `sqlite` | Database driver |
-| `SESSION_DRIVER` | `database` | Session storage (`file` or `database`) |
+| `DB_CONNECTION` | `sqlite` | Database driver (`sqlite`, `mysql`/`mariadb`, `pgsql`/`postgres`) |
+| `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | — | Used by MySQL / PostgreSQL adapters |
+| `SESSION_DRIVER` | `database` | Session storage (`file`, `database`, `redis`) |
 | `SESSION_LIFETIME` | `120` | Session lifetime in minutes |
 | `SESSION_ENCRYPT` | `false` | Encrypt session cookie values |
-| `BROADCAST_CONNECTION` | `log` | Broadcasting backend |
-| `FILESYSTEM_DISK` | `local` | Default filesystem disk |
-| `QUEUE_CONNECTION` | `database` | Queue backend |
-| `CACHE_STORE` | `database` | Cache store (`array`, `file`, `database`) |
-| `MAIL_MAILER` | `log` | Mail transport |
+| `BROADCAST_CONNECTION` | `log` | Broadcasting backend (`log`, `null`, `array`, `pubsub`) |
+| `FILESYSTEM_DISK` | `local` | Default filesystem disk (`local`, `s3`) |
+| `QUEUE_CONNECTION` | `database` | Queue backend (`sync`, `database`, `deferred`, `redis`) |
+| `CACHE_STORE` | `database` | Cache store (`array`, `file`, `database`, `redis`) |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` | Redis connection used by cache / session / queue |
+| `MAIL_MAILER` | `log` | Mail transport (`log`, `array`, `smtp`) |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_DEFAULT_REGION` / `AWS_BUCKET` | — | S3 disk credentials |
 
 > **Tip:** `true`, `false`, `null`, and `empty` in `.env` are automatically coerced to their Elixir equivalents (`true`, `false`, `nil`, `""`) by `Laravex.Env`.
 

@@ -154,17 +154,103 @@ Laravex.Eloquex.Relation.BelongsToMany.detach(rel, :all)
 
 # Sync — detach all then attach the given IDs
 Laravex.Eloquex.Relation.BelongsToMany.sync(rel, [1, 4, 5])
+
+# Sync without detaching existing IDs (Laravel `syncWithoutDetaching`)
+Laravex.Eloquex.Relation.BelongsToMany.sync_without_detaching(rel, [3, 6])
+
+# Toggle — attach missing IDs, detach existing IDs
+Laravex.Eloquex.Relation.BelongsToMany.toggle(rel, [2, 5])
+
+# Update a pivot row's extra attributes for a specific related ID
+Laravex.Eloquex.Relation.BelongsToMany.update_existing_pivot(
+  rel, 2, %{"expires_at" => "2028-01-01"}
+)
 ```
 
 The pivot table is populated with `created_at` and `updated_at` timestamps automatically.
 
-## `where_has` / `where_doesnt_have`
+## Polymorphic Relationships
+
+Polymorphic relations let a model belong to more than one other model on a single association using `{name}_type` / `{name}_id` column pairs.
+
+### `morph_many` / `morph_one`
+
+```elixir
+defmodule App.Models.Post do
+  use Laravex.Eloquex.Model, table: "posts"
+
+  def relations do
+    [
+      # a Post can have many Comments (morphable)
+      morph_many(:comments, App.Models.Comment, "commentable")
+    ]
+  end
+end
+
+defmodule App.Models.Video do
+  use Laravex.Eloquex.Model, table: "videos"
+
+  def relations do
+    [morph_one(:thumbnail, App.Models.Image, "imageable")]
+  end
+end
+```
+
+The related table must have `commentable_type TEXT` and `commentable_id INTEGER` columns (see [[Migrations#Morph Columns]]).
+
+### `morph_to`
+
+```elixir
+defmodule App.Models.Comment do
+  use Laravex.Eloquex.Model, table: "comments"
+
+  def relations do
+    [
+      # commentable_type + commentable_id resolve the parent
+      morph_to(:commentable)
+    ]
+  end
+end
+```
+
+`morph_to` resolves the parent model by looking up `commentable_type` in the morph map (`database.morph_map` config) or by trying `App.Models.<CamelType>`.
+
+### `morph_to_many`
+
+A polymorphic many-to-many (e.g., tags on posts and videos):
+
+```elixir
+morph_to_many(:tags, App.Models.Tag, "taggables", "taggable", "tag_id")
+```
+
+The pivot table (`taggables`) needs `taggable_type`, `taggable_id`, and `tag_id` columns.
+
+### Morph Map
+
+Register string aliases to decouple type strings from module names:
+
+```elixir
+# config/database.exs
+%{
+  "morph_map" => %{
+    "post"    => App.Models.Post,
+    "video"   => App.Models.Video
+  }
+}
+```
+
+---
+
+## `where_has` / `or_where_has` / `has` / `where_doesnt_have` / `or_where_doesnt_have` / `doesnt_have`
 
 Filter owners by the existence of a relation (uses a correlated `EXISTS` subquery):
 
 ```elixir
 # Users who have at least one post
 users_with_posts = App.Models.User.where_has("posts")
+
+# Alias: has/1 is identical to where_has/1
+users_with_posts = App.Models.User.has("posts")
 
 # Users who have a published post
 users =
@@ -175,9 +261,41 @@ users =
   |> Laravex.Database.Query.get()
   |> Enum.map(&App.Models.User.from_row/1)
 
+# OR version — append with OR EXISTS
+users =
+  App.Models.User.query()
+  |> App.Models.User.where_has("posts")
+  |> App.Models.User.or_where_has("comments")
+  |> Laravex.Database.Query.get()
+
 # Users without any posts
 App.Models.User.where_doesnt_have("posts")
+
+# Alias: doesnt_have/1
+App.Models.User.doesnt_have("posts")
+
+# OR NOT EXISTS
+App.Models.User.query()
+|> App.Models.User.where_doesnt_have("posts")
+|> App.Models.User.or_where_doesnt_have("comments")
+|> Laravex.Database.Query.get()
 ```
+
+## `load_count`, `load_missing`, and `without`
+
+```elixir
+# Attach a *_count field without loading the full relation
+[user] = App.Models.User.load_count(user, [:posts, :comments])
+# user.posts_count / user.comments_count available via get_relation/2
+
+# Eager-load only relations not already loaded
+posts = App.Models.Post.load_missing(posts, [:user, :comments])
+
+# Unload relations from a model (removes from process dictionary)
+post = App.Models.Post.without(post, [:comments])
+```
+
+---
 
 ## Touching Parent Timestamps
 

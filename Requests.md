@@ -55,13 +55,19 @@ Request.only(request, ["title", "body"])
 Request.except(request, ["_token"])
 ```
 
-### `has?/2` and `missing?/2`
+### `has?/2`, `has_any?/2`, `has_all?/2`, and `missing?/2`
 
-Check whether a key is present in the input (regardless of its value):
+Check whether keys are present in the input (regardless of their value):
 
 ```elixir
 Request.has?(request, "search")
 Request.missing?(request, "search")
+
+# True when ANY of the given keys is present
+Request.has_any?(request, ["name", "email", "username"])
+
+# True when ALL of the given keys are present
+Request.has_all?(request, ["email", "password"])
 ```
 
 ### `filled?/2`
@@ -78,6 +84,65 @@ Coerce a checkbox or flag value to a boolean. Treats `true`, `1`, `"1"`, `"true"
 
 ```elixir
 Request.boolean(request, "subscribe")
+```
+
+### Typed Getters
+
+```elixir
+# Integer (returns default on parse failure, default: 0)
+Request.integer(request, "page", 1)
+
+# Float (returns default on parse failure, default: 0.0)
+Request.float(request, "price")
+
+# String (always returns a string, default: "")
+Request.string(request, "name")
+
+# Date (%Date{}, default: nil)
+Request.date(request, "published_at")
+
+# Enum — return value only when it is in allowed list
+Request.enum(request, "status", ["published", "draft"], "draft")
+
+# value/3 — same as input/3 (alias)
+Request.value(request, "search", "")
+```
+
+### Conditional Callbacks
+
+Call a function when a key is present / filled / missing:
+
+```elixir
+# when_has — call fun when the key is present
+Request.when_has(request, "search", fn req ->
+  IO.inspect(Request.input(req, "search"))
+  req
+end)
+
+# when_filled — call fun when the key is filled (non-blank)
+Request.when_filled(request, "email", fn req -> ... end)
+
+# when_missing — call fun when the key is absent
+Request.when_missing(request, "token", fn req -> ... end)
+
+# when_not_has — call fun when the key is absent
+Request.when_not_has(request, "debug", fn req -> ... end)
+
+# when_not_filled — call fun when the key is blank/missing
+Request.when_not_filled(request, "coupon", fn req -> ... end)
+```
+
+### `merge/2`, `replace/2`, and `merge_if_missing/2`
+
+```elixir
+# Merge new values into the existing params
+request = Request.merge(request, %{"user_id" => 42})
+
+# Replace all params
+request = Request.replace(request, %{"new_key" => "new_value"})
+
+# Merge only keys that are not already present
+request = Request.merge_if_missing(request, %{"page" => 1, "per_page" => 15})
 ```
 
 ## Headers

@@ -157,12 +157,38 @@ App.Models.Post.force_delete(post)  # permanent delete
 ## Dirty Tracking
 
 ```elixir
-App.Models.Post.is_dirty?(post)          # any changes?
+App.Models.Post.is_dirty?(post)          # any changes since load?
 App.Models.Post.is_dirty?(post, :title)  # specific field changed?
-App.Models.Post.get_changes(post)        # map of changed fields
+App.Models.Post.is_clean?(post)          # inverse of is_dirty?
+App.Models.Post.is_clean?(post, :title)
+
+App.Models.Post.get_changes(post)        # map of changed fields → new values
 ```
 
 The original attribute snapshot is stored in the process dictionary when a model is loaded (via `Model.sync_original/1`) and compared on `save/1` to generate a minimal `UPDATE` statement.
+
+### Reading the Original Value
+
+```elixir
+# Full map of original attributes before any changes
+original = App.Models.Post.get_original(post)
+
+# Single original attribute
+original_title = App.Models.Post.get_original(post, :title)
+```
+
+### Checking What Changed After Save
+
+After `save/1`, Eloquex records which fields changed in the database update:
+
+```elixir
+post = App.Models.Post.save(post)
+
+App.Models.Post.was_changed(post)         # true if any field was updated
+App.Models.Post.was_changed(post, :title) # true if :title was in the UPDATE
+```
+
+`was_changed` reflects the diff from the **previous** save, while `is_dirty?` reflects the diff from the **current** loaded snapshot.
 
 ## See Also
 
