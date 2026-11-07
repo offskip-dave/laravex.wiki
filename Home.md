@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.svg" alt="Laravex" width="280" />
+</p>
+
 # Laravex
 
 **Laravex** is an Elixir port of the [Laravel 13](https://laravel.com) application skeleton and a thin Illuminate-shaped runtime called the **Laravex framework**. It lets you build web applications with the developer experience and directory conventions of Laravel — service providers, Eloquex models, Blade-inspired views, Artisan commands, middleware groups, queues, events, and more — while running on the Erlang VM (BEAM).
@@ -53,6 +57,7 @@ Your application will be available at `http://localhost:8000`.
 | **Broadcasting** | null · log · array · pubsub (in-process Registry) |
 | **Logging** | single · daily · monthly · stderr · errorlog · null |
 | **Notifications** | mail · database · log · broadcast |
+| **API Resources** | `Resource` · `ResourceCollection` (`collects`, paginator `links`/`meta`, `make:resource --collection`) |
 
 All drivers are zero-Hex-dependency — queries and connections use OTP stdlib, CLI tools, or `:gen_tcp`/`:httpc` directly.
 
@@ -96,6 +101,7 @@ All drivers are zero-Hex-dependency — queries and connections use OTP stdlib, 
 - [[Localization]]
 - [[Mail]]
 - [[Notifications]]
+- [[Pipeline]]
 - [[Queues]]
 - [[Rate-Limiting]]
 - [[Strings]]

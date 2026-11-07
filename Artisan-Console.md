@@ -141,7 +141,7 @@ Artisan includes a generator for every common scaffold. Each command creates a f
 | `make:policy` | `Name` | `app/Policies/{name}.ex` |
 | `make:provider` | `Name` | `app/Providers/{name}.ex` |
 | `make:request` | `Name` | `app/Http/Requests/{name}.ex` |
-| `make:resource` | `Name` | `app/Http/Resources/{name}.ex` |
+| `make:resource` | `Name [--collection\|-c]` | `app/Http/Resources/{name}.ex` (Resource or ResourceCollection) |
 | `make:observer` | `Name` | `app/Observers/{name}.ex` |
 | `make:enum` | `Name` | `app/Enums/{name}.ex` |
 | `make:rule` | `Name` | `app/Rules/{name}.ex` |
@@ -152,6 +152,8 @@ Artisan includes a generator for every common scaffold. Each command creates a f
 ./artisan make:controller PostController
 ./artisan make:listener SendWelcomeEmail --event=UserRegistered
 ./artisan make:migration create_posts_table
+./artisan make:resource UserResource
+./artisan make:resource UserCollection --collection
 ```
 
 ---

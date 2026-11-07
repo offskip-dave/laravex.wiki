@@ -107,28 +107,117 @@ end
 
 `make/1` calls `to_map/1`, wraps the result, merges `additional/1`, and returns a `%Laravex.Http.Response{}` with status 200 and `Content-Type: application/json`.
 
-## Collections
+## `when_cond`
+
+Laravel's `$this->when` — include a value only when a condition is truthy. Missing values are stripped by `merge/1`:
 
 ```elixir
-# Transform a list
-json_list = App.Http.Resources.PostResource.collection(posts)
-
-# Full JSON response for a collection
-App.Http.Resources.PostResource.collection_response(posts)
+def to_map(user) do
+  merge(%{
+    id: user.id,
+    role: when_cond(user.admin?, "admin")
+  })
+end
 ```
 
-## Paginated Responses
+Pass a third argument for an explicit else value: `when_cond(condition, value, default)`.
+
+## Resource Collections
+
+`Laravex.Http.ResourceCollection` is the Laravel `ResourceCollection` / `UserResource::collection($users)` analogue. It maps each item through a resource's `to_map/1`, wraps the list, merges collection-level `additional/1`, and — when given a paginator — attaches `links` and `meta`.
+
+### Anonymous collections
+
+Every resource module gets `collection/1` and `collection_response/1` for free:
+
+```elixir
+# Struct only (Laravel UserResource::collection($users))
+coll = App.Http.Resources.UserResource.collection(users)
+Laravex.Http.ResourceCollection.response(coll)
+
+# One-shot JSON response
+App.Http.Resources.UserResource.collection_response(users)
+
+# Chain additional / wrap on the struct
+App.Http.Resources.UserResource.collection(users)
+|> Laravex.Http.ResourceCollection.additional(%{meta: %{source: "index"}})
+|> Laravex.Http.ResourceCollection.wrap("users")
+|> Laravex.Http.ResourceCollection.response()
+```
+
+### Named collection modules
+
+Define a dedicated collection with `use Laravex.Http.ResourceCollection, collects: ...`:
+
+```elixir
+defmodule App.Http.Resources.UserCollection do
+  use Laravex.Http.ResourceCollection, collects: App.Http.Resources.UserResource
+
+  def additional(_resources) do
+    %{meta: %{source: "users"}}
+  end
+end
+
+# JSON response
+App.Http.Resources.UserCollection.make(users)
+
+# Envelope map without an HTTP response
+App.Http.Resources.UserCollection.to_map(users)
+
+# Struct for further chaining
+App.Http.Resources.UserCollection.new(users)
+```
+
+Generate one with Artisan:
+
+```bash
+./artisan make:resource UserCollection --collection
+# or
+./artisan make:resource UserCollection -c
+```
+
+The generator sets `collects:` to `App.Http.Resources.UserResource` by stripping a trailing `Collection` (and appending `Resource` when needed).
+
+### Pagination envelope
+
+Pass a pager map (`paginate` / `simple_paginate`) to a collection. Laravex detects `data` + pagination meta and emits Laravel-shaped `links` / `meta`:
 
 ```elixir
 def index(request) do
   page  = String.to_integer(Map.get(request.params, "page", "1"))
   pager = App.Models.Post.paginate(15, page, path: "/api/posts")
 
+  # Equivalent helpers:
   App.Http.Resources.PostResource.paginated(pager)
+  # App.Http.Resources.PostResource.collection_response(pager)
+  # App.Http.Resources.PostCollection.make(pager)
 end
 ```
 
-`paginated/1` calls `Laravex.Http.Response.json_paginated/2`, which applies `to_map/1` to each row and embeds the pagination metadata.
+Example JSON:
+
+```json
+{
+  "data": [{ "id": 1, "title": "Hello" }],
+  "links": {
+    "first": "/api/posts?page=1",
+    "last": "/api/posts?page=3",
+    "prev": null,
+    "next": "/api/posts?page=2"
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 3,
+    "path": "/api/posts",
+    "per_page": 15,
+    "to": 15,
+    "total": 40
+  }
+}
+```
+
+`paginated/1` on a resource is an alias for `collection_response/1` and goes through `ResourceCollection` (not a separate paginator path).
 
 ## Full Example
 
@@ -167,4 +256,6 @@ App.Http.Resources.UserResource.collection_response(users)
 
 - [[Eloquex]] — Model basics
 - [[Eloquex-Relationships]] — `with/2` and `when_loaded/2`
-- [[Pagination]] — `paginated/1` and pager maps
+- [[Pagination]] — pager maps used by collection envelopes
+- [[Artisan-Console]] — `make:resource` / `make:resource Name --collection`
+- [[Responses]] — JSON response helpers

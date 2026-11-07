@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="Home">
+    <img src="logo.svg" alt="Laravex" width="180" />
+  </a>
+</p>
+
 ## Getting Started
 
 - [[Home]]
