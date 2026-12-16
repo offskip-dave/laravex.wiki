@@ -166,13 +166,20 @@ The `install:*` commands scaffold optional feature groups.
 |---|---|
 | `install:api` | Create `routes/api.ex` with a bearer-token-authenticated `/api/user` endpoint |
 | `install:broadcasting` | Create `routes/channels.ex` and `config/broadcasting.exs` |
-| `install:starter-kit` | Scaffold login, forgot-password, and reset-password views, routes, and controller |
+| `install:inertia` | Scaffold Vite + Inertia (`--react` / `--vue` / `--svelte`) |
+| `install:starter-kit` | Auth scaffolding (Inertia by default; `--blade` for classic views) |
+| `install:horizon` | Horizon queue dashboard scaffolding (`/horizon`) |
 
 ```bash
 ./artisan install:broadcasting
-./artisan install:starter-kit
+./artisan install:inertia --react
+./artisan install:starter-kit --react
+./artisan install:horizon
+./artisan reverb:start
+./artisan horizon
 ```
 
+`Output.alert/1` prints a bordered console alert (display-width aware for wide glyphs).
 ---
 
 ## Writing Custom Commands

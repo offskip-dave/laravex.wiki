@@ -101,7 +101,7 @@ If you prefer the multi-method style instead of `build/0`, define any combinatio
 | `bcc/0` | No | BCC recipients |
 | `reply_to/0` | No | Reply-To address |
 | `attachments/0` | No | List of attachment maps |
-| `markdown/0` | No | Markdown view or inline markdown string |
+| `markdown/0` | No | Markdown view or inline markdown string (HTML is escaped; long links get `overflow-wrap`) |
 
 ```elixir
 defmodule App.Mail.InvoiceMail do

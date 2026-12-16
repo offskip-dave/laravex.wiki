@@ -54,14 +54,16 @@ Your application will be available at `http://localhost:8000`.
 | **Queue** | sync · database · deferred · redis |
 | **Mail** | log · array · smtp |
 | **File Storage** | local · s3 (S3-compatible, SigV4) |
-| **Broadcasting** | null · log · array · pubsub (in-process Registry) |
+| **Broadcasting** | null · log · array · pubsub · **reverb** (WebSocket) · **pusher** (SaaS) |
 | **Logging** | single · daily · monthly · stderr · errorlog · null |
 | **Notifications** | mail · database · log · broadcast |
+| **Frontend** | Blade (mail / errors) · **Inertia** (React / Vue / Svelte via `install:inertia`) |
+| **Queue ops** | `queue:work` / `queue:listen` · **Horizon** dashboard (`install:horizon`) |
 | **API Resources** | `Resource` · `ResourceCollection` (`collects`, paginator `links`/`meta`, `make:resource --collection`) |
 
 All drivers are zero-Hex-dependency — queries and connections use OTP stdlib, CLI tools, or `:gen_tcp`/`:httpc` directly.
 
-> **Driver status and remaining limitations:** See [[Limitations]] for the full matrix, including what is *not* yet implemented (SQL Server, Reverb, Horizon, Redis TLS, SMTP PLAIN auth, etc.).
+> **Driver status and remaining limitations:** See [[Limitations]] for the full matrix (SQL Server, Ably, Redis TLS nuances, SMTP PLAIN auth, etc.).
 
 ---
 
@@ -149,9 +151,12 @@ Laravex tracks the **Laravel 13** application skeleton. The `lib/laravex/` tree 
 Optional installables add extra routes, config files, and auth scaffolding on demand:
 
 ```bash
-./artisan install:api           # adds routes/api.ex + config/sanctum.exs
-./artisan install:broadcasting  # adds routes/channels.ex + config/broadcasting.exs
-./artisan install:starter-kit   # full auth scaffolding (register/login/reset)
+./artisan install:api                         # routes/api.ex + bearer tokens
+./artisan install:broadcasting                # channels + broadcasting config
+./artisan install:inertia --react|--vue|--svelte
+./artisan install:starter-kit [--react|--vue|--svelte|--blade]
+./artisan install:horizon                     # queue dashboard at /horizon
+./artisan reverb:start                        # first-party WebSocket server
 ```
 
 These are **not** committed to the default tree unless explicitly installed.

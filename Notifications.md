@@ -11,7 +11,7 @@ Laravex's notification system allows you to send notifications across a variety 
 | `:mail` | Sends a mail message via `Laravex.Mail.Mailer` |
 | `:database` | Writes to the `notifications` table (and a JSON fallback file) |
 | `:log` | Logs the notification payload via `Laravex.Log.Logger.info/2` |
-| `:broadcast` | Broadcasts the payload via `Laravex.Broadcasting.Broadcaster` |
+| `:broadcast` | Broadcasts via `Laravex.Broadcasting.Broadcaster` (`log` / `null` / `array` / `pubsub` / `reverb` / `pusher`) |
 
 Any other channel atom raises `ArgumentError` at delivery time.
 

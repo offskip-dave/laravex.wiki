@@ -1,6 +1,6 @@
 # Starter Kits
 
-Laravex ships three opt-in starter kits that scaffold boilerplate for common features. All are invoked via Artisan's `install:*` commands, implemented in `Laravex.Install`.
+Laravex ships opt-in installers that scaffold boilerplate for common features. All are invoked via Artisan's `install:*` commands, implemented in `Laravex.Install`.
 
 ## `install:api`
 
@@ -97,18 +97,41 @@ end
 }
 ```
 
-Set `BROADCAST_CONNECTION` in `.env` to switch drivers.
+Set `BROADCAST_CONNECTION` in `.env` to switch drivers (`reverb` or `pusher` for browser clients). See [[Broadcasting]].
+
+## `install:inertia`
+
+Scaffolds Vite + Inertia pages (React, Vue, or Svelte) with a root `resources/views/app.blade.php` shell.
+
+```bash
+./artisan install:inertia --react
+# or --vue / --svelte (interactive select if omitted)
+```
+
+**What it creates:** Vite config, `resources/js/Pages`, Inertia middleware (`HandleInertiaRequests` on the web group), and `config/inertia.exs`. Render with `Laravex.Inertia.render/2` and share props via `share/1`. Blade remains for mail templates and non-Inertia error pages.
+
+## `install:horizon`
+
+Scaffolds a Laravel Horizon–style queue dashboard.
+
+```bash
+./artisan install:horizon
+./artisan horizon          # dashboard at /horizon
+```
+
+Prefer `QUEUE_CONNECTION=redis` under load. Horizon and `queue:work` are mutually exclusive for the same workload — use Horizon when installed.
 
 ## `install:starter-kit`
 
-Scaffolds a complete session-based authentication flow with login, forgot password, and reset password.
+Scaffolds session-based authentication. Defaults to an Inertia stack (`--react` / `--vue` / `--svelte`); pass `--blade` for classic Blade auth views.
 
 ```bash
-./artisan install:starter-kit
+./artisan install:starter-kit --react
+./artisan install:starter-kit --blade
 ./artisan migrate
 ```
 
-**What it creates:**
+**Blade kit creates:**
 
 | Path | Description |
 |------|-------------|
@@ -117,6 +140,8 @@ Scaffolds a complete session-based authentication flow with login, forgot passwo
 | `resources/views/auth/reset_password.blade.php` | Reset password form |
 | `app/Http/Controllers/auth_controller.ex` | `App.Http.Controllers.AuthController` |
 | `routes/auth.ex` | Auth routes registered as `Routes.Auth` |
+
+Inertia stacks add equivalent pages under `resources/js/Pages` (and auth routes) instead of Blade auth views.
 
 **Routes registered (`routes/auth.ex`):**
 

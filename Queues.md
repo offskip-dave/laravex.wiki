@@ -277,9 +277,23 @@ bus().dispatch(App.Jobs.ProcessPodcast, [podcast.id])
 
 ---
 
+## Horizon
+
+Opt-in queue dashboard and supervisors (Laravel Horizon analogue):
+
+```bash
+./artisan install:horizon
+./artisan horizon          # UI at /horizon (local env allowed by default)
+```
+
+Prefer `QUEUE_CONNECTION=redis` for metrics under load. Do not run `queue:work` alongside Horizon for the same queues.
+
+---
+
 ## See Also
 
 - [[Events]] — queued listeners using `Laravex.Events.ShouldQueue`
-- [[Artisan-Console]] — `queue:work`, `queue:failed`, `queue:batches`, `make:job`
+- [[Artisan-Console]] — `queue:work`, `queue:failed`, `queue:batches`, `make:job`, `install:horizon`
 - [[Database]] — `jobs`, `failed_jobs`, `job_batches` tables
+- [[Starter-Kits]] — Horizon and Inertia installers
 - [[Limitations]] — Redis transport constraints

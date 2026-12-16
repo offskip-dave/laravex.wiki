@@ -71,9 +71,19 @@ response = json(:get, "/api/user")
 assert_status(response, 200)
 assert_see(response, "expected text")    # substring check on response.body
 assert_json(response, %{"id" => 1})     # checks parsed JSON body subset
+assert_valid(response)                  # validation passed (ignores Content-Type params)
+assert_invalid(response)                # validation failed
 assert_database_has("posts", %{"title" => "Hello"})  # row exists in DB
 assert_database_missing("posts", %{"id" => 999})     # row absent from DB
+
+# Skip Vite asset tags / fake fonts in feature tests
+without_vite(fn -> get("/") end)
+
+# Bus batch assertions
+Laravex.Bus.assert_batched_job(App.Jobs.ShipOrder)
 ```
+
+`assert_status/2` includes JSON error payloads even when `Content-Type` carries parameters (e.g. `application/json; charset=utf-8`).
 
 ### Acting As a User
 

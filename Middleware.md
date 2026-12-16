@@ -121,13 +121,13 @@ Available functions:
 
 ## TrustProxies
 
-Configure trusted proxies via the `TRUSTED_PROXIES` environment variable or `config("app.trusted_proxies")`. Accepts `*` (all), a comma-separated list of IPs, or CIDR blocks:
+Configure trusted proxies via the `TRUSTED_PROXIES` environment variable or `config("app.trusted_proxies")`. Accepts `*` / `**` (**calling peer only**, not every address), a comma-separated list of IPs, or CIDR blocks:
 
 ```
 TRUSTED_PROXIES=10.0.0.0/8,192.168.1.1
 ```
 
-When a request arrives from a trusted proxy, `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host` are honoured and stored in the process dictionary so that `Request.ip/1` and `Request.secure?/1` reflect the real client values.
+When a request arrives from a trusted proxy, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, and `X-Forwarded-Prefix` are honoured (invalid prefix values are ignored) and stored in the process dictionary so that `Request.ip/1` and `Request.secure?/1` reflect the real client values. Prefer explicit proxy IPs in production.
 
 ## TrustHosts
 

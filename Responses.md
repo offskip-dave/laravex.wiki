@@ -152,6 +152,10 @@ Fluently change the status code:
 response = Response.with_status(response, 201)
 ```
 
+### Same-origin redirects
+
+`Response.enforce_same_origin/2` rebuilds redirect `Location` targets against the request origin (scheme/host), drops userinfo, and falls back when the target is off-origin — used by `redirect` / `back` helpers for open-redirect hardening.
+
 Or set cache headers with the `cache.headers` [[Middleware]] alias:
 
 ```elixir

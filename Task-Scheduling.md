@@ -110,6 +110,16 @@ end, without_overlapping: true, name: "report-builder", expires_at: 7200)
 | `name` | Hash of expression | Custom mutex key suffix |
 | `expires_at` | `3600` | Mutex TTL in seconds (safety release if the process crashes) |
 
+### Long-running task alerts
+
+```elixir
+Laravex.Console.Schedule.when_task_runs_longer_than(30_000, fn task, elapsed_ms ->
+  Laravex.Log.Logger.warning("schedule slow", task: task, ms: elapsed_ms)
+end)
+```
+
+The longer-than handler runs once per slow task; foreground non-zero exits do not double-report.
+
 ---
 
 ## Running the Scheduler

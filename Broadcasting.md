@@ -1,6 +1,6 @@
 # Broadcasting
 
-Laravex's event broadcasting system lets you share server-side events with your client-side JavaScript application. The broadcaster is implemented as an OTP `GenServer` in `Laravex.Broadcasting.Broadcaster` and supports the `log`, `null`, `array`, and `pubsub` drivers.
+Laravex's event broadcasting system lets you share server-side events with your client-side JavaScript application. The broadcaster is implemented as an OTP `GenServer` in `Laravex.Broadcasting.Broadcaster` and supports `log`, `null`, `array`, `pubsub`, **`reverb`** (first-party WebSocket / Pusher protocol), and **`pusher`** (cloud HTTP trigger API).
 
 ---
 
@@ -27,6 +27,7 @@ The generated config reads `BROADCAST_CONNECTION` from your environment:
     "null"   => %{"driver" => "null"},
     "array"  => %{"driver" => "array"},
     "pubsub" => %{"driver" => "pubsub"},
+    "reverb" => %{"driver" => "reverb"},
     "pusher" => %{
       "driver"  => "pusher",
       "app_id"  => Laravex.Env.get("PUSHER_APP_ID"),
@@ -45,7 +46,7 @@ The generated config reads `BROADCAST_CONNECTION` from your environment:
 Set `BROADCAST_CONNECTION` in your `.env` file:
 
 ```
-BROADCAST_CONNECTION=pubsub
+BROADCAST_CONNECTION=reverb
 ```
 
 | Driver | Behaviour |
@@ -54,7 +55,35 @@ BROADCAST_CONNECTION=pubsub
 | `null` | Silently discards all events |
 | `array` | Stores events in-memory (useful in tests — see [Testing](#testing)) |
 | `pubsub` | Delivers events to subscribed BEAM processes via `Registry` (in-process fan-out) |
-| `pusher` | ⚠️ Config scaffold only — no live Pusher HTTP client is implemented |
+| `reverb` | Publishes to the local Reverb Hub; browsers connect via WebSocket (`./artisan reverb:start`) |
+| `pusher` | Signed HTTP trigger API against Pusher Cloud (`PUSHER_APP_*`) |
+
+---
+
+## Reverb (WebSockets)
+
+First-party Reverb speaks the Pusher protocol over `:gen_tcp`:
+
+```bash
+./artisan install:broadcasting
+./artisan reverb:start          # default REVERB_PORT=8080
+```
+
+Set `BROADCAST_CONNECTION=reverb`. Proxy WebSocket upgrades to the Reverb port; keep app HTTP on `./artisan serve` / Bandit. Optional multi-node fan-out: `REVERB_SCALING_ENABLED=true` plus Redis. Echo private/presence channels authorize via `POST /broadcasting/auth` (scaffolded by `install:broadcasting`).
+
+---
+
+## Pusher (Cloud)
+
+```
+BROADCAST_CONNECTION=pusher
+PUSHER_APP_ID=…
+PUSHER_APP_KEY=…
+PUSHER_APP_SECRET=…
+PUSHER_APP_CLUSTER=mt1
+```
+
+`Laravex.Broadcasting.Drivers.Pusher` signs and POSTs events to Pusher's HTTP API (no Ably equivalent yet).
 
 ---
 
@@ -79,7 +108,7 @@ receive do
 end
 ```
 
-> **Scope:** `pubsub` is **in-process only**. `Registry.dispatch` delivers to PIDs within the same BEAM node — messages are not relayed across cluster nodes or to browser clients. Use Pusher or Ably (via their HTTP APIs) for real-time WebSocket delivery to end users.
+> **Scope:** `pubsub` is **in-process only**. Use **reverb** (local WebSockets) or **pusher** (cloud) for browser clients.
 
 ---
 
@@ -208,4 +237,5 @@ events = Laravex.Broadcasting.Broadcaster.sent()
 - [[Events]] — server-side event dispatching
 - [[Notifications]] — the `:broadcast` notification channel
 - [[Artisan-Console]] — `install:broadcasting`
-- [[Limitations]] — pubsub scope and Pusher stub details
+- [[Limitations]] — driver matrix (Ably still unsupported)
+- [[Deployment]] — Reverb proxy and Horizon notes in the repo `docs/DEPLOY.md`

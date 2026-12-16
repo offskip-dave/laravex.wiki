@@ -64,6 +64,13 @@ Query.where(q, "status", "active")
 # Comparison operator
 Query.where(q, "age", ">", 18)
 
+# Null operator keeps the value (Laravel parity): where(column, nil, value)
+Query.where(q, "status", nil, "active")
+
+# Short-form where_not — second argument is the value
+Query.where_not(q, "status", "banned")
+Query.or_where_not(q, "role", "guest")
+
 # OR WHERE
 Query.or_where(q, "role", "admin")
 
@@ -231,6 +238,9 @@ Query.insert_or_ignore("users", [
   %{"email" => "bob@example.com"}
 ])
 
+# MariaDB / drivers that support RETURNING-style ignore inserts
+Query.insert_or_ignore_returning("users", [%{"email" => "alice@example.com"}], ["id"])
+
 # Upsert — INSERT … ON CONFLICT … DO UPDATE SET
 Query.upsert("users",
   [%{"email" => "alice@example.com", "name" => "Alice"}],
@@ -238,6 +248,7 @@ Query.upsert("users",
   ["name"]         # columns to update on conflict
 )
 # Pass nil as the last arg to DO NOTHING on conflict (instead of updating)
+# Model.upsert keeps updated_at when the update map uses that column name
 ```
 
 ## Updating Records

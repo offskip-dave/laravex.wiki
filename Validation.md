@@ -288,6 +288,10 @@ Example: `"password:letters,numbers,symbols"` requires at least one letter, one 
 | `exclude_with:other` | Exclude when any of the listed fields are present |
 | `exclude_without:other` | Exclude when any of the listed fields are absent |
 
+Exclude rules resolve concrete wildcard paths (including dotted / `*` map keys), so `items.*.secret` drops matching nested keys from the validated output.
+
+Date comparison rules (`after`, `before`, `after_or_equal`, …) compare against wildcard field values the same way.
+
 ### Wildcards
 
 Validate array elements with `*`:

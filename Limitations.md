@@ -130,17 +130,17 @@ Default: `QUEUE_CONNECTION=database`.
 
 Events are broadcast via `Laravex.Broadcasting.Broadcaster`.
 
-| Driver     | Status             | Env var                                                       |
-| ---------- | ------------------ | ------------------------------------------------------------- |
-| **log**    | ✅ Supported       | `BROADCAST_CONNECTION=log`                                    |
-| **null**   | ✅ Supported       | `BROADCAST_CONNECTION=null`                                   |
-| **array**  | ✅ Supported       | `BROADCAST_CONNECTION=array` — for testing                    |
-| **pubsub** | ✅ Supported       | `BROADCAST_CONNECTION=pubsub` — in-process `Registry` fan-out |
-| Reverb     | ❌ Not implemented | No WebSocket server                                           |
-| Pusher     | ⚠️ Stub only       | Config scaffold exists; no live Pusher client                 |
-| Ably       | ❌ Not implemented | No Ably client                                                |
+| Driver     | Status             | Env var / notes                                                                 |
+| ---------- | ------------------ | ------------------------------------------------------------------------------- |
+| **log**    | ✅ Supported       | `BROADCAST_CONNECTION=log`                                                      |
+| **null**   | ✅ Supported       | `BROADCAST_CONNECTION=null`                                                     |
+| **array**  | ✅ Supported       | `BROADCAST_CONNECTION=array` — for testing                                      |
+| **pubsub** | ✅ Supported       | `BROADCAST_CONNECTION=pubsub` — in-process `Registry` fan-out                   |
+| **reverb** | ✅ Supported       | First-party WebSocket server (`./artisan reverb:start`); Pusher protocol        |
+| **pusher** | ✅ Supported       | Cloud Pusher HTTP trigger API (`PUSHER_APP_*`)                                  |
+| Ably       | ❌ Not implemented | No Ably client                                                                  |
 
-**Remaining pubsub limitation:** in-process only. `Registry.dispatch` delivers to PIDs within the same BEAM node — messages are **not** relayed across cluster nodes or to browser clients. Use Pusher or Ably for real-time WebSocket delivery to end users.
+**Remaining pubsub limitation:** in-process only. `Registry.dispatch` delivers to PIDs within the same BEAM node — messages are **not** relayed across cluster nodes or to browser clients. Use **reverb** (local WebSockets) or **pusher** (SaaS) for browser delivery.
 
 ---
 
@@ -171,7 +171,7 @@ Notifications are sent via `Laravex.Notifications.Notifier`.
 | **mail**      | ✅ Via `Laravex.Mail.Mailer` (log / array / smtp)                       |
 | **database**  | ✅ Stored in `notifications` table                                      |
 | **log**       | ✅ Written to application log                                           |
-| **broadcast** | ✅ Via `Laravex.Broadcasting.Broadcaster` (log / null / array / pubsub) |
+| **broadcast** | ✅ Via `Laravex.Broadcasting.Broadcaster` (log / null / array / pubsub / reverb / pusher) |
 | Slack         | ❌ Not implemented                                                      |
 | Vonage (SMS)  | ❌ Not implemented                                                      |
 
@@ -182,13 +182,14 @@ Notifications are sent via `Laravex.Notifications.Notifier`.
 | Feature                   | Status             | Notes                                                                 |
 | ------------------------- | ------------------ | --------------------------------------------------------------------- |
 | Redis (cache/session/queue) | ✅ Supported     | RESP over `:gen_tcp`; see Cache / Session / Queues above              |
-| WebSockets / Reverb       | ❌ Not available   | No Reverb/Pusher protocol; use `pubsub` for in-process fan-out only   |
-| Horizon                   | ❌ Not available   | No Laravel Horizon equivalent                                         |
+| WebSockets / Reverb       | ✅ Supported       | `./artisan reverb:start`; optional Redis scaler for multi-node        |
+| Horizon                   | ✅ Supported       | Opt-in: `./artisan install:horizon` + `./artisan horizon` (`/horizon`) |
+| Inertia                   | ✅ Supported       | `./artisan install:inertia --react\|--vue\|--svelte`                  |
 | Telescope                 | ❌ Not available   | No debug assistant                                                    |
-| Octane / Nova / Passport / Scout / Socialite | ❌ Not available | Out of scope for now                               |
+| Octane / Nova / Passport / Scout / Socialite / Ably | ❌ Not available | Out of scope for now                      |
 | Deferred provider loading | ❌ Not implemented | All providers boot eagerly at startup                                 |
 | SQL Server                | ❌ Not implemented | Config key exists; raises if used                                     |
-| Multi-tenancy / multi-DB  | ❌ Not available   | Single default connection at a time                                   |
+| Multi-tenancy / multi-DB  | ⚠️ Partial         | `Connection.using_connection/2` for alternate connections             |
 | Rate limiting             | ⚠️ Cache-backed    | Uses the configured cache store (including Redis when selected)       |
 
 ---

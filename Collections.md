@@ -87,6 +87,15 @@ Collection.flat_map(collection, fn user -> Collection.new(user.roles) end)
 Collection.each(collection, fn user -> IO.puts(user.name) end)
 ```
 
+`each_spread/2` and `map_spread/2` unpack list/tuple items into the callback without mutating the source chunks:
+
+```elixir
+Collection.new([[1, 2], [3, 4]])
+|> Collection.map_spread(fn a, b -> a + b end)
+# => %Collection{items: [3, 7]}
+```
+
+`random/1` and `random/2` pick items; a **string** second argument is treated as a count (never as a callable).
 ### Reducing
 
 ```elixir
